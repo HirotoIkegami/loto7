@@ -263,4 +263,328 @@ div[data-testid="stCheckbox"] input[type="checkbox"] {
     padding: 0.5rem 0.9rem;
     margin-bottom: 6px;
 }
-.rank-badge { font
+.rank-badge { font-family: 'Playfair Display', serif; font-weight: 700; color: #d4af37; width: 45px; }
+.rank-ball-mini {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 38% 35%, #f0c845, #c8920a);
+    color: #1a0800;
+    font-family: 'Playfair Display', serif;
+    font-weight: 900;
+    font-size: 0.95rem;
+}
+.rank-stat { color: #b8b094; font-size: 0.9rem; }
+footer, #MainMenu { display: none !important; }
+</style>
+""", unsafe_allow_html=True)
+
+
+class TableRowParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.in_tr = False
+        self.in_cell = False
+        self.rows = []
+        self.current_row = []
+        self.current_cell = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "tr":
+            self.in_tr = True
+            self.current_row = []
+        elif tag in ("td", "th") and self.in_tr:
+            self.in_cell = True
+            self.current_cell = []
+
+    def handle_data(self, data):
+        if self.in_cell:
+            self.current_cell.append(data)
+
+    def handle_endtag(self, tag):
+        if tag in ("td", "th") and self.in_cell:
+            self.in_cell = False
+            self.current_row.append(" ".join("".join(self.current_cell).split()))
+        elif tag == "tr" and self.in_tr:
+            self.in_tr = False
+            if self.current_row:
+                self.rows.append(self.current_row)
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def fetch_rakuten_loto7_stats():
+    url = "https://takarakuji.rakuten.co.jp/backnumber/loto7/"
+    headers = {
+        "User-Agent": (
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+            "AppleWebKit/537.36 (KHTML, like Gecko) "
+            "Chrome/131.0.0.0 Safari/537.36"
+        ),
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "ja,en-US;q=0.9,en;q=0.8",
+    }
+
+    try:
+        res = requests.get(url, headers=headers, timeout=15)
+        res.raise_for_status()
+        res.encoding = res.apparent_encoding or "utf-8"
+
+        parser = TableRowParser()
+        parser.feed(res.text)
+
+        draws = {}
+
+        for row in parser.rows:
+            row_text = " ".join(row)
+            m_round = re.search(r"第\s*(\d+)\s*回", row_text)
+            if not m_round:
+                continue
+            round_num = int(m_round.group(1))
+
+            nums = []
+            for cell in row:
+                if "回" in cell or "年" in cell or "月" in cell:
+                    continue
+                for n_str in re.findall(r"\b(?:0?[1-9]|[12][0-9]|3[0-7])\b", cell):
+                    n_val = int(n_str)
+                    if 1 <= n_val <= 37 and n_val not in nums:
+                        nums.append(n_val)
+                    if len(nums) == 7:
+                        break
+                if len(nums) == 7:
+                    break
+
+            if len(nums) == 7:
+                draws[round_num] = nums
+
+        if not draws:
+            plain_text = " ".join(re.sub(r"<[^>]+>", " ", res.text).split())
+            for m in re.finditer(r"第\s*(\d+)\s*回(.{0,220})", plain_text):
+                round_num = int(m.group(1))
+                segment = re.split(r"ボーナス", m.group(2))[0]
+                nums = []
+                for n_str in re.findall(r"\b(?:0?[1-9]|[12][0-9]|3[0-7])\b", segment):
+                    n_val = int(n_str)
+                    if n_val == round_num:
+                        continue
+                    if n_val not in nums:
+                        nums.append(n_val)
+                    if len(nums) == 7:
+                        break
+                if len(nums) == 7:
+                    draws[round_num] = nums
+
+        if not draws:
+            return {"error": "ページは取得できましたが、回号・本数字の抽出パターンに一致しませんでした。"}
+
+        sorted_rounds = sorted(draws.keys(), reverse=True)
+        latest_round = sorted_rounds[0]
+        latest_nums = draws[latest_round]
+        total_draws = len(draws)
+
+        counter = Counter()
+        for nums in draws.values():
+            counter.update(nums)
+
+        ranking = []
+        for num in range(1, 38):
+            cnt = counter[num]
+            pct = (cnt / total_draws) * 100
+            ranking.append({"num": num, "count": cnt, "pct": pct})
+
+        ranking.sort(key=lambda x: (-x["count"], x["num"]))
+        return {
+            "latest_round": latest_round,
+            "latest_nums": latest_nums,
+            "total_draws": total_draws,
+            "ranking": ranking,
+        }
+    except Exception as e:
+        return {"error": str(e)}
+
+
+if "result" not in st.session_state:
+    st.session_state.result = None
+if "scroll_to_result" not in st.session_state:
+    st.session_state.scroll_to_result = False
+
+st.markdown(
+    "<div class='title-area'><div class='cat-header'>"
+    + CAT_LEFT + "<h1>LOTO 7</h1>" + CAT_RIGHT
+    + "</div><p>PICK YOUR NUMBERS · DRAW 7 · FEEL THE LUCK</p></div>",
+    unsafe_allow_html=True
+)
+
+tab_draw, tab_stats = st.tabs(["🎰 抽選シミュレーター", "📊 最新結果・出現率 TOP10"])
+
+with tab_draw:
+    _, c1, c2, _ = st.columns([2, 1, 1, 2])
+    with c1:
+        st.markdown('<div class="ctrl-btn">', unsafe_allow_html=True)
+        if st.button("全選択"):
+            for n in range(1, 38):
+                st.session_state[f"n{n}"] = True
+            st.session_state.result = None
+            st.rerun()
+        st.markdown('</div>', unsafe_allow_html=True)
+    with c2:
+        st.markdown('<div class="ctrl-btn">', unsafe_allow_html=True)
+        if st.button("全解除"):
+            for n in range(1, 38):
+                st.session_state[f"n{n}"] = False
+            st.session_state.result = None
+            st.rerun()
+        st.markdown('</div>', unsafe_allow_html=True)
+
+    current_count = sum(1 for x in range(1, 38) if st.session_state.get(f"n{x}", False))
+    if current_count < 7:
+        st.markdown(
+            f'<div class="status-bar status-err">あと <b>{7 - current_count}</b> 個以上選んでください（現在 {current_count} / 37 個）</div>',
+            unsafe_allow_html=True
+        )
+    else:
+        st.markdown(
+            f'<div class="status-bar status-ok">✦ {current_count} 個選択中 ✦ 抽選の準備ができています！</div>',
+            unsafe_allow_html=True
+        )
+
+    selected = []
+    for row_start in range(1, 38, 7):
+        row_nums = list(range(row_start, min(row_start + 7, 38)))
+        is_last = (row_start == 36)
+        cols = st.columns([1, 1, 1, 1, 3, 1, 1, 1] if is_last else 7)
+        for i, n in enumerate(row_nums):
+            with cols[i]:
+                val = st.checkbox(f"{n:02d}", key=f"n{n}")
+                if val:
+                    selected.append(n)
+        if is_last:
+            with cols[4]:
+                count_now = len(selected)
+                st.markdown('<div class="draw-btn-inline">', unsafe_allow_html=True)
+                if st.button("👇 抽選する", disabled=(count_now < 7), use_container_width=True):
+                    st.session_state.result = sorted(random.sample(selected, 7))
+                    st.session_state.scroll_to_result = True
+                    st.rerun()
+                st.markdown('</div>', unsafe_allow_html=True)
+
+    st.markdown('<hr class="divider-gold">', unsafe_allow_html=True)
+
+    if st.session_state.result:
+        colors = [
+            ("linear-gradient(135deg,#c82020,#8a0a0a)", "#fff"),
+            ("linear-gradient(135deg,#e86030,#a03010)", "#fff"),
+            ("linear-gradient(135deg,#e8c030,#a07808)", "#1a0800"),
+            ("linear-gradient(135deg,#30a040,#186020)", "#fff"),
+            ("linear-gradient(135deg,#2070d0,#0a3890)", "#fff"),
+            ("linear-gradient(135deg,#7830b0,#420878)", "#fff"),
+            ("linear-gradient(135deg,#d4af37,#886010)", "#1a0800"),
+        ]
+        balls = "".join(
+            f'<span class="result-ball" style="background:{bg};color:{tc};">{num:02d}</span>'
+            for (bg, tc), num in zip(colors, st.session_state.result)
+        )
+        nums_str = "  ·  ".join(f"{n:02d}" for n in st.session_state.result)
+        st.markdown(f"""
+        <div class="result-wrapper" id="result-anchor">
+          <div class="result-title">◆ WINNING NUMBERS ◆</div>
+          <div class="result-balls">{balls}</div>
+          <div style="margin-top:0.8rem;color:#7a6530;letter-spacing:0.15em;font-size:clamp(0.65rem,2.5vw,0.82rem);">{nums_str}</div>
+        </div>
+        """, unsafe_allow_html=True)
+        if st.session_state.scroll_to_result:
+            st.session_state.scroll_to_result = False
+            components.html("""
+            <script>
+            window.parent.document.querySelector('[data-testid="stAppViewContainer"]').scrollTo({
+                top: 99999, behavior: 'smooth'
+            });
+            </script>
+            """, height=0)
+
+with tab_stats:
+    col_info, col_ref = st.columns([3, 1])
+    with col_ref:
+        st.markdown('<div class="ctrl-btn">', unsafe_allow_html=True)
+        if st.button("🔄 最新に更新", use_container_width=True):
+            fetch_rakuten_loto7_stats.clear()
+            st.rerun()
+        st.markdown('</div>', unsafe_allow_html=True)
+
+    with st.spinner("楽天宝くじから最新データを取得中..."):
+        stats = fetch_rakuten_loto7_stats()
+
+    if not stats or "error" in stats:
+        err_msg = stats.get("error", "不明なエラー") if isinstance(stats, dict) else "不明なエラー"
+        st.error(f"データの取得に失敗しました: {err_msg}")
+        st.markdown("[楽天宝くじ ロト7 バックナンバーを開く](https://takarakuji.rakuten.co.jp/backnumber/loto7/)")
+    else:
+        with col_info:
+            st.markdown(
+                f"<div style='color:#8a7a50;font-size:0.85rem;padding-top:0.3rem;'>"
+                f"集計対象: <b>{stats['total_draws']} 回分</b>（最新: <b>第{stats['latest_round']}回</b> / 楽天宝くじ）"
+                f"</div>",
+                unsafe_allow_html=True
+            )
+
+        latest_balls = "".join(
+            f'<span class="rank-ball-mini" style="margin:0 3px;">{n:02d}</span>'
+            for n in stats["latest_nums"]
+        )
+        st.markdown(f"""
+        <div class="result-wrapper" style="padding:0.8rem;margin-top:0.4rem;">
+            <div style="color:#d4af37;font-size:0.85rem;letter-spacing:0.12em;margin-bottom:0.5rem;">
+                LATEST DRAW · 第{stats['latest_round']}回 本数字
+            </div>
+            <div>{latest_balls}</div>
+        </div>
+        """, unsafe_allow_html=True)
+
+        st.markdown('<hr class="divider-gold">', unsafe_allow_html=True)
+        st.markdown(
+            "<div class='result-title' style='text-align:center;margin-bottom:0.2rem;'>"
+            "◆ 出現率ランキング TOP 10 ◆</div>",
+            unsafe_allow_html=True
+        )
+
+        top10 = stats["ranking"][:10]
+
+        podium_html = '<div class="rank-podium">'
+        medals = ["👑 1st", "🥈 2nd", "🥉 3rd"]
+        for idx in range(3):
+            item = top10[idx]
+            card_cls = "podium-card rank-1" if idx == 0 else "podium-card"
+            podium_html += f"""
+            <div class="{card_cls}">
+                <div class="podium-label">{medals[idx]}</div>
+                <div class="podium-num">{item['num']:02d}</div>
+                <div class="podium-pct">{item['pct']:.1f}% <span style="font-size:0.72rem;color:#8a7a50;">({item['count']}回)</span></div>
+            </div>
+            """
+        podium_html += '</div>'
+        st.markdown(podium_html, unsafe_allow_html=True)
+
+        rows_html = ""
+        for idx, item in enumerate(top10, start=1):
+            rows_html += f"""
+            <div class="rank-row">
+                <div style="display:flex;align-items:center;gap:12px;">
+                    <span class="rank-badge">#{idx}</span>
+                    <span class="rank-ball-mini">{item['num']:02d}</span>
+                </div>
+                <div class="rank-stat">
+                    出現率 <b style="color:#5dbf70;font-size:1.05rem;">{item['pct']:.1f}%</b>
+                    <span style="color:#7a6530;font-size:0.8rem;margin-left:6px;">（{item['count']} / {stats['total_draws']}回）</span>
+                </div>
+            </div>
+            """
+        st.markdown(rows_html, unsafe_allow_html=True)
+
+st.markdown(
+    '<div style="text-align:center;color:#2a2a1a;font-size:0.7rem;letter-spacing:0.15em;padding:1rem 0 0.5rem;">'
+    'FOR ENTERTAINMENT PURPOSES ONLY</div>',
+    unsafe_allow_html=True
+)
