@@ -41,7 +41,7 @@ CAT_RIGHT = (
     '</g></svg>'
 )
 
-st.set_page_config(page_title="LOTO 7", page_icon="🃏", layout="wide")
+st.set_page_config(page_title="LOTO 7", page_icon="🃏", layout="centered")
 
 st.markdown("""
 <style>
@@ -51,17 +51,17 @@ html, body, [class*="css"] {
     background-color: #0a0f0a !important;
     color: #f0e6c8 !important;
     font-family: 'Oswald', sans-serif;
-    font-size: 12px !important;
+    font-size: 13px !important;
 }
 .stApp {
     background: radial-gradient(ellipse at 50% 0%, #132013 0%, #0a0f0a 55%) !important;
 }
 .block-container {
+    max-width: 680px !important;
     padding-top: 0.5rem !important;
-    padding-bottom: 1rem !important;
-    padding-left: 0.7rem !important;
-    padding-right: 0.7rem !important;
-    font-size: 12px !important;
+    padding-bottom: 1.2rem !important;
+    padding-left: 0.8rem !important;
+    padding-right: 0.8rem !important;
 }
 header[data-testid="stHeader"] { height: 0 !important; min-height: 0 !important; }
 
@@ -80,7 +80,7 @@ header[data-testid="stHeader"] { height: 0 !important; min-height: 0 !important;
 .title-area h1 {
     font-family: 'Playfair Display', serif;
     color: #d4af37;
-    font-size: 24px !important;
+    font-size: 26px !important;
     letter-spacing: 0.14em;
     margin: 0;
     line-height: 1.1;
@@ -96,16 +96,68 @@ header[data-testid="stHeader"] { height: 0 !important; min-height: 0 !important;
     background: #0e140e;
     border: 1px solid #2a332a;
     border-radius: 8px;
-    padding: 8px 10px;
+    padding: 8px 12px;
     color: #b8b094;
-    font-size: 12px !important;
+    font-size: 13px !important;
     line-height: 1.5;
-    margin-bottom: 8px;
+    margin-bottom: 10px;
 }
 
+/* 1ページ目：大きな丸ボタン＋広いクリック判定 */
+div[data-testid="stCheckbox"] {
+    position: relative !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 62px !important;
+    height: 62px !important;
+    border-radius: 50% !important;
+    background: #141a14 !important;
+    border: 2px solid #353a2a !important;
+    margin: 4px auto !important;
+    padding: 0 !important;
+    transition: transform 0.08s ease, border-color 0.12s ease;
+}
+div[data-testid="stCheckbox"]:hover {
+    border-color: #d4af37 !important;
+    transform: scale(1.04);
+}
+div[data-testid="stCheckbox"]:has(input:checked) {
+    background: radial-gradient(circle at 38% 35%, #f0c845, #c8920a) !important;
+    border-color: #f5d76e !important;
+}
+div[data-testid="stCheckbox"] label {
+    position: relative !important;
+    z-index: 1 !important;
+    pointer-events: none !important;
+    font-size: 18px !important;
+    font-weight: 700 !important;
+    color: #b8ad8a !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+div[data-testid="stCheckbox"]:has(input:checked) label {
+    color: #1a0800 !important;
+}
+div[data-testid="stCheckbox"] svg { display: none !important; }
+div[data-testid="stCheckbox"] > label > div:first-child {
+    position: static !important;
+}
+div[data-testid="stCheckbox"] input[type="checkbox"] {
+    position: absolute !important;
+    inset: -6px !important;
+    width: calc(100% + 12px) !important;
+    height: calc(100% + 12px) !important;
+    opacity: 0 !important;
+    cursor: pointer !important;
+    z-index: 3 !important;
+    margin: 0 !important;
+}
+
+/* 2ページ目：出目表 */
 .loto-table-wrap {
     overflow-x: auto;
-    max-height: 70vh;
+    max-height: 68vh;
     border: 1px solid #2a332a;
     border-radius: 8px;
     background: #0b100b;
@@ -133,65 +185,32 @@ td.hit-main { background: #d4af37; color: #100900; font-weight: 700; }
 td.hit-slide { background: #2f6f4e; color: #f0fff6; font-weight: 700; }
 td.hit-consec { background: #9c3b2b; color: #fff5f2; font-weight: 700; }
 
-div[data-testid="stCheckbox"] {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    width: 38px !important;
-    height: 38px !important;
-    border-radius: 50% !important;
-    background: #141a14 !important;
-    border: 1.5px solid #2a2a1a !important;
-    margin: 2px auto !important;
-    padding: 0 !important;
-}
-div[data-testid="stCheckbox"]:has(input:checked) {
-    background: radial-gradient(circle at 38% 35%, #f0c845, #c8920a) !important;
-    border-color: #e8c040 !important;
-}
-div[data-testid="stCheckbox"] label {
-    font-size: 12px !important;
-    font-weight: 700 !important;
-    color: #7a7258 !important;
-    margin: 0 !important;
-    padding: 0 !important;
-}
-div[data-testid="stCheckbox"]:has(input:checked) label { color: #1a0800 !important; }
-div[data-testid="stCheckbox"] svg { display: none !important; }
-div[data-testid="stCheckbox"] input[type="checkbox"] {
-    position: absolute !important;
-    width: 38px !important;
-    height: 38px !important;
-    opacity: 0 !important;
-    cursor: pointer !important;
-}
-
 .result-wrapper {
     background: #0d120d;
     border: 1px solid #2a332a;
     border-radius: 10px;
-    padding: 10px;
+    padding: 12px;
     text-align: center;
-    margin-top: 8px;
-    font-size: 12px !important;
+    margin-top: 10px;
+    font-size: 13px !important;
 }
 .result-ball {
-    width: 38px;
-    height: 38px;
+    width: 46px;
+    height: 46px;
     border-radius: 50%;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     font-weight: 900;
-    font-size: 12px !important;
-    margin: 0 3px;
+    font-size: 15px !important;
+    margin: 0 4px;
 }
 .rank-ball-mini {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 24px;
-    height: 24px;
+    width: 26px;
+    height: 26px;
     border-radius: 50%;
     background: radial-gradient(circle at 38% 35%, #f0c845, #c8920a);
     color: #1a0800;
@@ -234,15 +253,15 @@ page = st.radio(
 )
 
 if page == "🎰 抽選シミュレーター":
-    _, c1, c2, _ = st.columns([2, 1, 1, 2])
+    c1, c2 = st.columns(2)
     with c1:
-        if st.button("全選択"):
+        if st.button("全選択", use_container_width=True):
             for n in range(1, 38):
                 st.session_state[f"n{n}"] = True
             st.session_state.result = None
             st.rerun()
     with c2:
-        if st.button("全解除"):
+        if st.button("全解除", use_container_width=True):
             for n in range(1, 38):
                 st.session_state[f"n{n}"] = False
             st.session_state.result = None
@@ -282,7 +301,7 @@ if page == "🎰 抽選シミュレーター":
             for (bg, tc), num in zip(colors, st.session_state.result)
         )
         st.markdown(
-            f'<div class="result-wrapper"><div>◆ WINNING NUMBERS ◆</div><div style="margin-top:6px;">{balls}</div></div>',
+            f'<div class="result-wrapper"><div>◆ WINNING NUMBERS ◆</div><div style="margin-top:8px;">{balls}</div></div>',
             unsafe_allow_html=True,
         )
         if st.session_state.scroll_to_result:
@@ -303,7 +322,7 @@ else:
 
     st.markdown(
         f'<div class="note-box">'
-        f'現在の回は<b>{latest_round}</b>回です（保存済み: 第{oldest_round}回〜第{latest_round}回 / {total_available}回分）。<br>'
+        f'現在の回は<b>{latest_round}</b>回です（全件固定: 第{oldest_round}回〜第{latest_round}回 / {total_available}回分）<br>'
         f'<span style="color:#d4af37;">■</span> 当選 '
         f'<span style="color:#9c3b2b;">■</span> 連続（前回一致） '
         f'<span style="color:#2f6f4e;">■</span> スライド（前回±1）'
@@ -311,25 +330,9 @@ else:
         unsafe_allow_html=True,
     )
 
-    c_start, c_span, c_bonus = st.columns([2, 2, 2])
-    with c_start:
-        start_round = int(
-            st.number_input("第", min_value=oldest_round, max_value=latest_round, value=latest_round, step=1)
-        )
-    with c_span:
-        default_span = min(10, total_available)
-        span_count = int(
-            st.number_input("～ 何回前まで表示", min_value=1, max_value=max(1, total_available), value=default_span, step=1)
-        )
-    with c_bonus:
-        _ = st.toggle("ボーナス数字を含む場合はON", value=False, disabled=True)
-
-    show_all = st.checkbox("全件（最新〜第1回）を表示", value=False)
-    target_rounds = all_rounds if show_all else [r for r in all_rounds if r <= start_round][:span_count]
-
     header_cells = "".join(f"<th>{n:02d}</th>" for n in range(1, 38))
     body_rows = []
-    for r in target_rounds:
+    for r in all_rounds:
         nums = history[r]
         num_set = set(nums)
         prev_set = set(history.get(r - 1, []))
@@ -355,27 +358,23 @@ else:
 
     st.divider()
 
-    if total_available <= 1:
-        span_stats = total_available
-    else:
-        min_stats = 1 if total_available < 10 else 10
-        span_stats = st.slider("集計対象（直近N回分）", min_value=min_stats, max_value=total_available, value=total_available, step=1)
-
-    rounds = all_rounds[:span_stats]
     counter = Counter()
-    for r in rounds:
+    for r in all_rounds:
         counter.update(history[r])
 
     top10 = sorted(
-        [{"num": n, "count": counter[n], "pct": counter[n] / len(rounds) * 100} for n in range(1, 38)],
+        [{"num": n, "count": counter[n], "pct": counter[n] / total_available * 100} for n in range(1, 38)],
         key=lambda x: (-x["count"], x["num"]),
     )[:10]
 
-    st.markdown(f'<div class="note-box">集計対象: <b>{len(rounds)} 回分</b>（第{rounds[-1]}回〜第{rounds[0]}回）</div>', unsafe_allow_html=True)
+    st.markdown(
+        f'<div class="note-box">集計対象（全件固定）: <b>{total_available} 回分</b>（第{oldest_round}回〜第{latest_round}回）</div>',
+        unsafe_allow_html=True,
+    )
     for idx, item in enumerate(top10, start=1):
         st.markdown(
-            f'<div class="result-wrapper" style="display:flex;justify-content:space-between;align-items:center;margin:4px 0;padding:6px 10px;">'
+            f'<div class="result-wrapper" style="display:flex;justify-content:space-between;align-items:center;margin:4px 0;padding:6px 12px;">'
             f'<div><b>#{idx}</b> <span class="rank-ball-mini">{item["num"]:02d}</span></div>'
-            f'<div>出現率 <b>{item["pct"]:.1f}%</b>（{item["count"]} / {len(rounds)}回）</div></div>',
+            f'<div>出現率 <b>{item["pct"]:.1f}%</b>（{item["count"]} / {total_available}回）</div></div>',
             unsafe_allow_html=True,
         )
