@@ -50,14 +50,17 @@ html, body, [class*="css"] {
     font-family: 'Noto Sans JP', sans-serif;
     font-size: 14px !important;
 }
-.stApp {
-    background:
+.stApp, div[data-testid="stAppViewContainer"] {
+    background-color: #FFF6E9 !important;
+    background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cg fill='%23E8B98A' fill-opacity='0.13'%3E%3Cellipse cx='35' cy='48' rx='13' ry='10'/%3E%3Cellipse cx='18' cy='34' rx='6' ry='8' transform='rotate(-20 18 34)'/%3E%3Cellipse cx='32' cy='28' rx='6' ry='8'/%3E%3Cellipse cx='47' cy='34' rx='6' ry='8' transform='rotate(20 47 34)'/%3E%3Cellipse cx='105' cy='112' rx='13' ry='10'/%3E%3Cellipse cx='88' cy='98' rx='6' ry='8' transform='rotate(-20 88 98)'/%3E%3Cellipse cx='102' cy='92' rx='6' ry='8'/%3E%3Cellipse cx='117' cy='98' rx='6' ry='8' transform='rotate(20 117 98)'/%3E%3C/g%3E%3C/svg%3E"),
         radial-gradient(ellipse 70% 45% at 15% 0%, #FFE3C2 0%, transparent 60%),
         radial-gradient(ellipse 70% 45% at 90% 0%, #D8F0DC 0%, transparent 60%),
         linear-gradient(180deg, #FFFDF7 0%, #FFF6E9 100%) !important;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cg fill='%23E8B98A' fill-opacity='0.13'%3E%3Cellipse cx='35' cy='48' rx='13' ry='10'/%3E%3Cellipse cx='18' cy='34' rx='6' ry='8' transform='rotate(-20 18 34)'/%3E%3Cellipse cx='32' cy='28' rx='6' ry='8'/%3E%3Cellipse cx='47' cy='34' rx='6' ry='8' transform='rotate(20 47 34)'/%3E%3Cellipse cx='105' cy='112' rx='13' ry='10'/%3E%3Cellipse cx='88' cy='98' rx='6' ry='8' transform='rotate(-20 88 98)'/%3E%3Cellipse cx='102' cy='92' rx='6' ry='8'/%3E%3Cellipse cx='117' cy='98' rx='6' ry='8' transform='rotate(20 117 98)'/%3E%3C/g%3E%3C/svg%3E") !important;
-    background-size: 140px 140px !important;
+    background-size: 140px 140px, auto, auto, auto !important;
 }
+html, body { background-color: #FFF6E9 !important; }
+header[data-testid="stHeader"] { background: transparent !important; }
 .block-container {
     max-width: 760px !important;
     padding-top: 1rem !important;
@@ -101,11 +104,23 @@ footer, #MainMenu { display: none !important; }
 }
 
 /* ページ切替・集計範囲のラジオ（ピル型） */
+div[data-testid="stRadio"] {
+    display: flex !important;
+    justify-content: center !important;
+    width: 100% !important;
+}
+div[data-testid="stRadio"] > div {
+    display: flex !important;
+    justify-content: center !important;
+    width: 100% !important;
+}
 div[data-testid="stRadio"] div[role="radiogroup"] {
     gap: 8px !important;
     flex-wrap: wrap;
     justify-content: center !important;
+    margin: 0 auto !important;
 }
+div[data-testid="stRadio"] label > div:first-child { display: none !important; }
 /* ランキングのタブ */
 button[data-baseweb="tab"] {
     font-family: 'M PLUS Rounded 1c', sans-serif !important;
@@ -154,6 +169,13 @@ div[data-testid="stButton"] button:hover {
     color: #E0653F !important;
 }
 div[data-testid="stButton"] button:active { transform: scale(0.98); }
+
+.st-key-top_buttons div[data-testid="stButton"] { text-align: center; }
+.st-key-top_buttons button {
+    max-width: 240px !important;
+    margin: 0 auto !important;
+    display: block !important;
+}
 
 /* 案内ボックス */
 .note-box {
@@ -413,17 +435,18 @@ page = st.radio(
 )
 
 if page == "🎰 抽選シミュレーター":
-    c1, c2 = st.columns(2)
-    with c1:
-        if st.button("全選択", use_container_width=True):
-            st.session_state.selected_numbers = set(range(1, 38))
-            st.session_state.result = None
-            st.rerun()
-    with c2:
-        if st.button("全解除", use_container_width=True):
-            st.session_state.selected_numbers = set()
-            st.session_state.result = None
-            st.rerun()
+    with st.container(key="top_buttons"):
+        _sp1, c1, c2, _sp2 = st.columns([1, 1.4, 1.4, 1])
+        with c1:
+            if st.button("全選択", use_container_width=True):
+                st.session_state.selected_numbers = set(range(1, 38))
+                st.session_state.result = None
+                st.rerun()
+        with c2:
+            if st.button("全解除", use_container_width=True):
+                st.session_state.selected_numbers = set()
+                st.session_state.result = None
+                st.rerun()
 
     selected = sorted(st.session_state.selected_numbers)
     current_count = len(selected)
