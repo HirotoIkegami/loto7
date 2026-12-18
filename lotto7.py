@@ -2,9 +2,8 @@ import streamlit as st
 import streamlit.components.v1 as components
 import random
 import re
-import io
 import requests
-import pandas as pd
+from bs4 import BeautifulSoup
 from collections import Counter
 
 CAT_LEFT = (
@@ -93,7 +92,6 @@ header[data-testid="stHeader"] { height: 0 !important; min-height: 0 !important;
     white-space: nowrap;
 }
 
-/* タブのスタイル調整 */
 .stTabs [data-baseweb="tab-list"] {
     justify-content: center;
     gap: 12px;
@@ -128,7 +126,6 @@ header[data-testid="stHeader"] { height: 0 !important; min-height: 0 !important;
     margin: 0.8rem 0;
 }
 
-/* チェックボックスをチップ風に */
 div[data-testid="stCheckbox"] {
     display: flex !important;
     align-items: center !important;
@@ -143,9 +140,7 @@ div[data-testid="stCheckbox"] {
     transition: all 0.15s ease !important;
     padding: 0 !important;
 }
-div[data-testid="stCheckbox"]:hover {
-    border-color: #665520 !important;
-}
+div[data-testid="stCheckbox"]:hover { border-color: #665520 !important; }
 div[data-testid="stCheckbox"]:has(input:checked) {
     background: radial-gradient(circle at 38% 35%, #f0c845, #c8920a) !important;
     border-color: #e8c040 !important;
@@ -175,13 +170,8 @@ div[data-testid="stCheckbox"] input[type="checkbox"] {
     margin: 0 !important;
 }
 
-/* カラム間隔を詰める */
-[data-testid="column"] {
-    padding-left: 2px !important;
-    padding-right: 2px !important;
-}
+[data-testid="column"] { padding-left: 2px !important; padding-right: 2px !important; }
 
-/* 全選択・全解除・更新ボタン */
 .ctrl-btn .stButton > button {
     background: transparent !important;
     border: 1px solid #3a3a2a !important;
@@ -196,7 +186,6 @@ div[data-testid="stCheckbox"] input[type="checkbox"] {
     color: #d4af37 !important;
 }
 
-/* グリッド内DRAWボタン */
 .draw-btn-inline .stButton > button {
     background: linear-gradient(135deg, #b8860b 0%, #e8c84a 50%, #b8860b 100%) !important;
     color: #0a0800 !important;
@@ -222,7 +211,6 @@ div[data-testid="stCheckbox"] input[type="checkbox"] {
     box-shadow: none !important;
 }
 
-/* 結果 */
 .result-wrapper {
     background: #0d120d;
     border: 1px solid #222;
@@ -238,12 +226,7 @@ div[data-testid="stCheckbox"] input[type="checkbox"] {
     letter-spacing: 0.15em;
     margin-bottom: 0.8rem;
 }
-.result-balls {
-    display: flex;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 6px;
-}
+.result-balls { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; }
 .result-ball {
     width: clamp(36px, 10vw, 66px);
     height: clamp(36px, 10vw, 66px);
@@ -257,13 +240,7 @@ div[data-testid="stCheckbox"] input[type="checkbox"] {
     box-shadow: 0 5px 18px rgba(0,0,0,0.6);
 }
 
-/* ランキングカード */
-.rank-podium {
-    display: flex;
-    justify-content: center;
-    gap: 10px;
-    margin: 1rem 0;
-}
+.rank-podium { display: flex; justify-content: center; gap: 10px; margin: 1rem 0; }
 .podium-card {
     flex: 1;
     background: #111811;
@@ -272,28 +249,10 @@ div[data-testid="stCheckbox"] input[type="checkbox"] {
     padding: 0.8rem 0.4rem;
     text-align: center;
 }
-.podium-card.rank-1 {
-    border-color: #d4af37;
-    box-shadow: 0 0 15px rgba(212,175,55,0.25);
-}
-.podium-label {
-    font-size: 0.78rem;
-    color: #d4af37;
-    letter-spacing: 0.1em;
-    margin-bottom: 0.3rem;
-}
-.podium-num {
-    font-family: 'Playfair Display', serif;
-    font-size: 2rem;
-    font-weight: 900;
-    color: #f0e6c8;
-    line-height: 1.1;
-}
-.podium-pct {
-    font-size: 0.85rem;
-    color: #5dbf70;
-    margin-top: 0.2rem;
-}
+.podium-card.rank-1 { border-color: #d4af37; box-shadow: 0 0 15px rgba(212,175,55,0.25); }
+.podium-label { font-size: 0.78rem; color: #d4af37; letter-spacing: 0.1em; margin-bottom: 0.3rem; }
+.podium-num { font-family: 'Playfair Display', serif; font-size: 2rem; font-weight: 900; color: #f0e6c8; line-height: 1.1; }
+.podium-pct { font-size: 0.85rem; color: #5dbf70; margin-top: 0.2rem; }
 .rank-row {
     display: flex;
     align-items: center;
@@ -304,12 +263,7 @@ div[data-testid="stCheckbox"] input[type="checkbox"] {
     padding: 0.5rem 0.9rem;
     margin-bottom: 6px;
 }
-.rank-badge {
-    font-family: 'Playfair Display', serif;
-    font-weight: 700;
-    color: #d4af37;
-    width: 45px;
-}
+.rank-badge { font-family: 'Playfair Display', serif; font-weight: 700; color: #d4af37; width: 45px; }
 .rank-ball-mini {
     display: inline-flex;
     align-items: center;
@@ -323,80 +277,96 @@ div[data-testid="stCheckbox"] input[type="checkbox"] {
     font-weight: 900;
     font-size: 0.95rem;
 }
-.rank-stat {
-    color: #b8b094;
-    font-size: 0.9rem;
-}
+.rank-stat { color: #b8b094; font-size: 0.9rem; }
 footer, #MainMenu { display: none !important; }
 </style>
 """, unsafe_allow_html=True)
 
-# --- みずほ銀行データ取得・集計関数（1時間ごとに自動再取得） ---
+
+# --- 楽天宝くじ バックナンバー取得・集計（1時間ごとに自動更新） ---
 @st.cache_data(ttl=3600, show_spinner=False)
-def fetch_mizuho_loto7_stats():
-    headers = {"User-Agent": "Mozilla/5.0"}
-    base_url = "https://www.mizuhobank.co.jp"
-    index_url = f"{base_url}/takarakuji/check/loto/loto7/index.html"
-    
-    all_draws = [] # [(回号, [本数字7個])]
-    
+def fetch_rakuten_loto7_stats():
+    url = "https://takarakuji.rakuten.co.jp/backnumber/loto7/"
+    headers = {
+        "User-Agent": (
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+            "AppleWebKit/537.36 (KHTML, like Gecko) "
+            "Chrome/131.0.0.0 Safari/537.36"
+        ),
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "ja,en-US;q=0.9,en;q=0.8",
+    }
+
     try:
-        res = requests.get(index_url, headers=headers, timeout=10)
-        res.encoding = res.apparent_encoding
-        html = res.text
+        res = requests.get(url, headers=headers, timeout=15)
+        res.raise_for_status()
+        res.encoding = res.apparent_encoding or "utf-8"
+        soup = BeautifulSoup(res.text, "html.parser")
 
-        # CSVリンクの抽出（過去1年分などのCSVファイルが公開されている場合）
-        csv_paths = set(re.findall(r'href=["\']([^"\']*loto7[^"\']*\.csv)["\']', html, re.IGNORECASE))
-        
-        for path in csv_paths:
-            csv_url = path if path.startswith("http") else f"{base_url}{path if path.startswith('/') else '/' + path}"
-            try:
-                c_res = requests.get(csv_url, headers=headers, timeout=10)
-                c_res.encoding = "shift_jis"
-                for line in c_res.text.splitlines():
-                    # 第〇〇回 の行をパース
-                    m_round = re.search(r'第(\d+)回', line)
-                    if m_round:
-                        round_num = int(m_round.group(1))
-                        # カンマ区切りから本数字7個（1〜37）を抽出
-                        parts = line.split(",")
-                        nums = []
-                        for p in parts:
-                            p_clean = p.strip()
-                            if p_clean.isdigit() and 1 <= int(p_clean) <= 37:
-                                nums.append(int(p_clean))
-                        if len(nums) >= 7:
-                            all_draws.append((round_num, nums[:7]))
-            except Exception:
+        draws = {}  # {回号: [本数字7個]}
+
+        # テーブル行ごとに「第〇〇回」と本数字7個を抽出
+        for tr in soup.find_all("tr"):
+            row_text = " ".join(tr.get_text(" ", strip=True).split())
+            m_round = re.search(r"第\s*(\d+)\s*回", row_text)
+            if not m_round:
                 continue
+            round_num = int(m_round.group(1))
 
-        # CSVから取れなかった、または最新回をHTMLからも補完
-        tables = pd.read_html(io.StringIO(html))
-        for df in tables:
-            text_dump = df.to_string()
-            m_round = re.search(r'第(\d+)回', text_dump)
-            if m_round and "本数字" in text_dump:
+            # セル内の数字（1〜37）を収集
+            nums = []
+            for td in tr.find_all(["td", "th"]):
+                t = td.get_text(" ", strip=True)
+                if "回" in t or "年" in t or "月" in t:
+                    continue
+                for n_str in re.findall(r"\b(?:0?[1-9]|[12][0-9]|3[0-7])\b", t):
+                    n_val = int(n_str)
+                    if 1 <= n_val <= 37 and n_val not in nums:
+                        nums.append(n_val)
+                    if len(nums) == 7:
+                        break
+                if len(nums) == 7:
+                    break
+
+            if len(nums) == 7:
+                draws[round_num] = nums
+
+        # フォールバック：カード/ブロック構造で回号と数字が並んでいる場合
+        if not draws:
+            text_blocks = soup.find_all(["section", "div", "article", "dl"])
+            for blk in text_blocks:
+                txt = " ".join(blk.get_text(" ", strip=True).split())
+                if len(txt) > 400:
+                    continue
+                m_round = re.search(r"第\s*(\d+)\s*回", txt)
+                if not m_round:
+                    continue
                 round_num = int(m_round.group(1))
-                nums = [int(x) for x in re.findall(r'\b([1-9]|[12][0-9]|3[0-7])\b', text_dump)]
-                if len(nums) >= 7:
-                    all_draws.append((round_num, nums[:7]))
+                # 「ボーナス」より前の部分から本数字7個を探す
+                main_part = re.split(r"ボーナス", txt)[0]
+                nums = [int(x) for x in re.findall(r"\b(?:0?[1-9]|[12][0-9]|3[0-7])\b", main_part)]
+                # 回号自身を除外してユニーク7個
+                filtered = []
+                for n in nums:
+                    if n == round_num:
+                        continue
+                    if n not in filtered:
+                        filtered.append(n)
+                    if len(filtered) == 7:
+                        break
+                if len(filtered) == 7:
+                    draws[round_num] = filtered
 
-        # 回号の重複排除＆ソート
-        unique_draws = {}
-        for r_num, nums in all_draws:
-            unique_draws[r_num] = nums
-            
-        if not unique_draws:
-            return None
+        if not draws:
+            return {"error": "ページは取得できましたが、回号・本数字の抽出パターンに一致しませんでした。"}
 
-        sorted_rounds = sorted(unique_draws.keys(), reverse=True)
+        sorted_rounds = sorted(draws.keys(), reverse=True)
         latest_round = sorted_rounds[0]
-        latest_nums = unique_draws[latest_round]
-        total_draws = len(unique_draws)
+        latest_nums = draws[latest_round]
+        total_draws = len(draws)
 
-        # 出現回数カウント
         counter = Counter()
-        for nums in unique_draws.values():
+        for nums in draws.values():
             counter.update(nums)
 
         ranking = []
@@ -430,7 +400,6 @@ st.markdown(
     unsafe_allow_html=True
 )
 
-# タブ切り替え
 tab_draw, tab_stats = st.tabs(["🎰 抽選シミュレーター", "📊 最新結果・出現率 TOP10"])
 
 # ==========================================
@@ -455,7 +424,6 @@ with tab_draw:
             st.rerun()
         st.markdown('</div>', unsafe_allow_html=True)
 
-    # ステータス表示（7個〜37個まで自由選択）
     current_count = sum(1 for x in range(1, 38) if st.session_state.get(f"n{x}", False))
     if current_count < 7:
         st.markdown(
@@ -468,7 +436,6 @@ with tab_draw:
             unsafe_allow_html=True
         )
 
-    # チップグリッド（上限20個の制限を解除し、すべて手動選択可能に）
     selected = []
     for row_start in range(1, 38, 7):
         row_nums = list(range(row_start, min(row_start + 7, 38)))
@@ -491,7 +458,6 @@ with tab_draw:
 
     st.markdown('<hr class="divider-gold">', unsafe_allow_html=True)
 
-    # 抽選結果
     if st.session_state.result:
         colors = [
             ("linear-gradient(135deg,#c82020,#8a0a0a)", "#fff"),
@@ -525,33 +491,33 @@ with tab_draw:
             """, height=0)
 
 # ==========================================
-# タブ2: みずほ銀行 最新結果 & 出現率ランキング TOP10
+# タブ2: 楽天宝くじ 最新結果 & 出現率ランキング TOP10
 # ==========================================
 with tab_stats:
     col_info, col_ref = st.columns([3, 1])
     with col_ref:
         st.markdown('<div class="ctrl-btn">', unsafe_allow_html=True)
         if st.button("🔄 最新に更新", use_container_width=True):
-            fetch_mizuho_loto7_stats.clear()
+            fetch_rakuten_loto7_stats.clear()
             st.rerun()
         st.markdown('</div>', unsafe_allow_html=True)
 
-    with st.spinner("みずほ銀行から最新データを取得中..."):
-        stats = fetch_mizuho_loto7_stats()
+    with st.spinner("楽天宝くじから最新データを取得中..."):
+        stats = fetch_rakuten_loto7_stats()
 
     if not stats or "error" in stats:
-        st.error("データの取得に失敗しました。ネットワーク環境を確認するか、しばらくしてから「最新に更新」を押してください。")
-        st.markdown("[みずほ銀行 ロト7当せん番号案内ページを開く](https://www.mizuhobank.co.jp/takarakuji/check/loto/loto7/index.html)")
+        err_msg = stats.get("error", "不明なエラー") if isinstance(stats, dict) else "不明なエラー"
+        st.error(f"データの取得に失敗しました: {err_msg}")
+        st.markdown("[楽天宝くじ ロト7 バックナンバーを開く](https://takarakuji.rakuten.co.jp/backnumber/loto7/)")
     else:
         with col_info:
             st.markdown(
                 f"<div style='color:#8a7a50;font-size:0.85rem;padding-top:0.3rem;'>"
-                f"集計対象: <b>直近 {stats['total_draws']} 回分</b>（最新: <b>第{stats['latest_round']}回</b>）"
+                f"集計対象: <b>{stats['total_draws']} 回分</b>（最新: <b>第{stats['latest_round']}回</b> / 楽天宝くじ）"
                 f"</div>",
                 unsafe_allow_html=True
             )
 
-        # 最新回の当せん番号表示
         latest_balls = "".join(
             f'<span class="rank-ball-mini" style="margin:0 3px;">{n:02d}</span>'
             for n in stats["latest_nums"]
@@ -574,7 +540,6 @@ with tab_stats:
 
         top10 = stats["ranking"][:10]
 
-        # 1位・2位・3位の表彰台カード
         podium_html = '<div class="rank-podium">'
         medals = ["👑 1st", "🥈 2nd", "🥉 3rd"]
         for idx in range(3):
@@ -590,7 +555,6 @@ with tab_stats:
         podium_html += '</div>'
         st.markdown(podium_html, unsafe_allow_html=True)
 
-        # 1位〜10位のリスト表示
         rows_html = ""
         for idx, item in enumerate(top10, start=1):
             rows_html += f"""
