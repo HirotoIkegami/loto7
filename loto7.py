@@ -1,14 +1,12 @@
+import json
+import random
+from pathlib import Path
+from collections import Counter
 import streamlit as st
 import streamlit.components.v1 as components
-import random
-import re
-import time
-import requests
-from html.parser import HTMLParser
-from collections import Counter
-from datetime import datetime
 
-MONTHS_BACK = 60  # 5年分（固定）
+DATA_PATH = Path("data/loto7_history.json")
+TARGET_DRAWS = 260
 
 CAT_LEFT = (
     '<svg width="60" height="56" viewBox="0 0 80 72" fill="none" xmlns="http://www.w3.org/2000/svg">'
@@ -120,7 +118,6 @@ header[data-testid="stHeader"] { height: 0 !important; min-height: 0 !important;
     margin: 0 0 0.3rem;
 }
 .status-ok   { color: #5dbf70; }
-.status-warn { color: #d4af37; }
 .status-err  { color: #c05050; }
 
 .divider-gold {
@@ -287,140 +284,36 @@ footer, #MainMenu { display: none !important; }
 """, unsafe_allow_html=True)
 
 
-class TableRowParser(HTMLParser):
-    def __init__(self):
-        super().__init__()
-        self.in_tr = False
-        self.in_cell = False
-        self.rows = []
-        self.current_row = []
-        self.current_cell = []
+@st.cache_data(show_spinner=False)
+def load_loto7_stats(target_draws: int = TARGET_DRAWS):
+    if not DATA_PATH.exists():
+        return {"error": "data/loto7_history.json が見つかりません。先に update_data.py を実行してください。"}
 
-    def handle_starttag(self, tag, attrs):
-        if tag == "tr":
-            self.in_tr = True
-            self.current_row = []
-        elif tag in ("td", "th") and self.in_tr:
-            self.in_cell = True
-            self.current_cell = []
+    history = json.loads(DATA_PATH.read_text(encoding="utf-8"))
+    if not history:
+        return {"error": "履歴データが空です。"}
 
-    def handle_data(self, data):
-        if self.in_cell:
-            self.current_cell.append(data)
-
-    def handle_endtag(self, tag):
-        if tag in ("td", "th") and self.in_cell:
-            self.in_cell = False
-            self.current_row.append(" ".join("".join(self.current_cell).split()))
-        elif tag == "tr" and self.in_tr:
-            self.in_tr = False
-            if self.current_row:
-                self.rows.append(self.current_row)
-
-
-def _iter_recent_yyyymm(months_back: int):
-    now = datetime.now()
-    y, m = now.year, now.month
-    for _ in range(months_back):
-        yield f"{y:04d}{m:02d}"
-        m -= 1
-        if m == 0:
-            m = 12
-            y -= 1
-
-
-def _parse_draws_from_html(html: str) -> dict:
-    parser = TableRowParser()
-    parser.feed(html)
-    draws = {}
-
-    for row in parser.rows:
-        row_text = " ".join(row)
-        m_round = re.search(r"第\s*0*(\d+)\s*回", row_text)
-        if not m_round:
-            continue
-        round_num = int(m_round.group(1))
-
-        nums = []
-        for cell in row:
-            if "回" in cell or "年" in cell or "月" in cell or "円" in cell or "口" in cell:
-                continue
-            for n_str in re.findall(r"\b(?:0?[1-9]|[12][0-9]|3[0-7])\b", cell):
-                n_val = int(n_str)
-                if 1 <= n_val <= 37 and n_val not in nums:
-                    nums.append(n_val)
-                if len(nums) == 7:
-                    break
-            if len(nums) == 7:
-                break
-
-        if len(nums) == 7:
-            draws[round_num] = nums
-
-    return draws
-
-
-@st.cache_data(ttl=86400, show_spinner=False)
-def fetch_rakuten_loto7_bulk(months_back: int = MONTHS_BACK):
-    headers = {
-        "User-Agent": (
-            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
-            "AppleWebKit/537.36 (KHTML, like Gecko) "
-            "Chrome/131.0.0.0 Safari/537.36"
-        ),
-        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        "Accept-Language": "ja,en-US;q=0.9,en;q=0.8",
-    }
-
-    urls = [
-        "https://takarakuji.rakuten.co.jp/backnumber/loto7/lastresults/",
-        "https://takarakuji.rakuten.co.jp/backnumber/loto7/",
-    ] + [
-        f"https://takarakuji.rakuten.co.jp/backnumber/loto7/{ym}/"
-        for ym in _iter_recent_yyyymm(months_back)
-    ]
-
-    all_draws = {}
-    fetched_pages = 0
-
-    for url in urls:
-        try:
-            res = requests.get(url, headers=headers, timeout=8)
-            if res.status_code == 200:
-                res.encoding = res.apparent_encoding or "utf-8"
-                parsed = _parse_draws_from_html(res.text)
-                if parsed:
-                    fetched_pages += 1
-                    for r_num, nums in parsed.items():
-                        all_draws.setdefault(r_num, nums)
-        except Exception:
-            pass
-        time.sleep(0.15)
-
-    if not all_draws:
-        return {"error": "楽天宝くじから当せん番号データを取得できませんでした。"}
-
-    sorted_rounds = sorted(all_draws.keys(), reverse=True)
-    latest_round = sorted_rounds[0]
-    latest_nums = all_draws[latest_round]
-    total_draws = len(all_draws)
+    rounds = sorted((int(k) for k in history.keys()), reverse=True)[:target_draws]
+    latest_round = rounds[0]
+    oldest_round = rounds[-1]
+    latest_nums = history[str(latest_round)]
+    total_draws = len(rounds)
 
     counter = Counter()
-    for nums in all_draws.values():
-        counter.update(nums)
+    for r in rounds:
+        counter.update(history[str(r)])
 
-    ranking = []
-    for num in range(1, 38):
-        cnt = counter[num]
-        pct = (cnt / total_draws) * 100
-        ranking.append({"num": num, "count": cnt, "pct": pct})
-
+    ranking = [
+        {"num": num, "count": counter[num], "pct": (counter[num] / total_draws) * 100}
+        for num in range(1, 38)
+    ]
     ranking.sort(key=lambda x: (-x["count"], x["num"]))
+
     return {
         "latest_round": latest_round,
+        "oldest_round": oldest_round,
         "latest_nums": latest_nums,
         "total_draws": total_draws,
-        "fetched_pages": fetched_pages,
         "ranking": ranking,
     }
 
@@ -529,22 +422,21 @@ with tab_stats:
     col_info, col_ref = st.columns([3, 1])
     with col_ref:
         st.markdown('<div class="ctrl-btn">', unsafe_allow_html=True)
-        if st.button("🔄 更新", use_container_width=True):
-            fetch_rakuten_loto7_bulk.clear()
+        if st.button("🔄 再読込", use_container_width=True):
+            load_loto7_stats.clear()
             st.rerun()
         st.markdown('</div>', unsafe_allow_html=True)
 
-    with st.spinner(f"楽天宝くじから最大{MONTHS_BACK // 12}年分（{MONTHS_BACK}ヶ月分）のデータを収集中..."):
-        stats = fetch_rakuten_loto7_bulk(MONTHS_BACK)
+    stats = load_loto7_stats(TARGET_DRAWS)
 
     if not stats or "error" in stats:
         err_msg = stats.get("error", "不明なエラー") if isinstance(stats, dict) else "不明なエラー"
-        st.error(f"データの取得に失敗しました: {err_msg}")
+        st.error(err_msg)
     else:
         with col_info:
             st.markdown(
                 f'<div style="color:#8a7a50;font-size:0.85rem;padding-top:0.3rem;">'
-                f'集計対象: <b>{stats["total_draws"]} 回分</b>（最大{MONTHS_BACK // 12}年分 / {stats["fetched_pages"]} ページ取得 / 最新: <b>第{stats["latest_round"]}回</b>）'
+                f'集計対象: <b>{stats["total_draws"]} 回分</b>（第{stats["oldest_round"]}回〜第{stats["latest_round"]}回）'
                 f'</div>',
                 unsafe_allow_html=True
             )
