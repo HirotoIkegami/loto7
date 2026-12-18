@@ -1,7 +1,7 @@
 import json
 import re
-from pathlib import Path
 from html.parser import HTMLParser
+from pathlib import Path
 import requests
 
 URL = "https://umiduki.net/loto7/bangou/"
@@ -84,7 +84,6 @@ def main():
     history = json.loads(DATA_PATH.read_text(encoding="utf-8")) if DATA_PATH.exists() else {}
     before_rounds = set(history.keys())
 
-    # 既存データを消さずに新規・更新分だけマージ
     history.update(fetched)
     added_rounds = sorted((int(k) for k in fetched.keys() if k not in before_rounds), reverse=True)
 
