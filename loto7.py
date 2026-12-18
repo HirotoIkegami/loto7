@@ -6,8 +6,8 @@ import streamlit.components.v1 as components
 from loto7_data import DATA_PATH, fetch_missing, load_history, save_history
 
 CAT_LEFT = (
-    '<svg width="48" height="44" viewBox="0 0 80 72" fill="none" xmlns="http://www.w3.org/2000/svg">'
-    '<g stroke="#d4af37" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none">'
+    '<svg width="56" height="50" viewBox="0 0 80 72" fill="none" xmlns="http://www.w3.org/2000/svg">'
+    '<g stroke="#C98A5E" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" fill="none">'
     '<polygon points="14,32 8,8 28,24"/>'
     '<polygon points="56,32 62,8 44,24"/>'
     '<ellipse cx="35" cy="46" rx="26" ry="24"/>'
@@ -23,8 +23,8 @@ CAT_LEFT = (
 )
 
 CAT_RIGHT = (
-    '<svg width="48" height="44" viewBox="0 0 80 72" fill="none" xmlns="http://www.w3.org/2000/svg">'
-    '<g stroke="#d4af37" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none">'
+    '<svg width="56" height="50" viewBox="0 0 80 72" fill="none" xmlns="http://www.w3.org/2000/svg">'
+    '<g stroke="#C98A5E" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" fill="none">'
     '<polygon points="20,32 14,8 32,24"/>'
     '<polygon points="60,32 66,8 48,24"/>'
     '<ellipse cx="40" cy="46" rx="26" ry="24"/>'
@@ -43,71 +43,130 @@ st.set_page_config(page_title="LOTO 7", page_icon="🃏", layout="centered")
 
 st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Oswald:wght@400;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap');
 
 html, body, [class*="css"] {
-    background-color: #0a0f0a !important;
-    color: #f0e6c8 !important;
-    font-family: 'Oswald', sans-serif;
-    font-size: 13px !important;
+    color: #4B4036 !important;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 14px !important;
 }
 .stApp {
-    background: radial-gradient(ellipse at 50% 0%, #132013 0%, #0a0f0a 55%) !important;
+    background:
+        radial-gradient(ellipse 70% 45% at 15% 0%, #FDEBD7 0%, transparent 60%),
+        radial-gradient(ellipse 70% 45% at 90% 0%, #E3F0E4 0%, transparent 60%),
+        linear-gradient(180deg, #FFF9F0 0%, #FDF3E7 100%) !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cg fill='%23E8B98A' fill-opacity='0.13'%3E%3Cellipse cx='35' cy='48' rx='13' ry='10'/%3E%3Cellipse cx='18' cy='34' rx='6' ry='8' transform='rotate(-20 18 34)'/%3E%3Cellipse cx='32' cy='28' rx='6' ry='8'/%3E%3Cellipse cx='47' cy='34' rx='6' ry='8' transform='rotate(20 47 34)'/%3E%3Cellipse cx='105' cy='112' rx='13' ry='10'/%3E%3Cellipse cx='88' cy='98' rx='6' ry='8' transform='rotate(-20 88 98)'/%3E%3Cellipse cx='102' cy='92' rx='6' ry='8'/%3E%3Cellipse cx='117' cy='98' rx='6' ry='8' transform='rotate(20 117 98)'/%3E%3C/g%3E%3C/svg%3E") !important;
+    background-size: 140px 140px !important;
 }
 .block-container {
-    max-width: 680px !important;
-    padding-top: 0.5rem !important;
-    padding-bottom: 1.2rem !important;
-    padding-left: 0.8rem !important;
-    padding-right: 0.8rem !important;
+    max-width: 720px !important;
+    padding-top: 1rem !important;
+    padding-bottom: 1.6rem !important;
+    padding-left: 1rem !important;
+    padding-right: 1rem !important;
 }
 header[data-testid="stHeader"] { height: 0 !important; min-height: 0 !important; }
+footer, #MainMenu { display: none !important; }
 
+/* タイトル */
 .title-area {
     text-align: center;
-    padding: 0 0 0.6rem;
-    border-bottom: 1px solid #d4af37;
-    margin-bottom: 0.6rem;
+    background: rgba(255, 254, 250, 0.85);
+    border: 1px solid #F0E2D0;
+    border-radius: 24px;
+    box-shadow: 0 6px 24px rgba(180, 140, 90, 0.12);
+    padding: 16px 12px 14px;
+    margin-bottom: 14px;
 }
 .cat-header {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 10px;
+    gap: 12px;
 }
 .title-area h1 {
-    font-family: 'Playfair Display', serif;
-    color: #d4af37;
-    font-size: 26px !important;
-    letter-spacing: 0.14em;
+    font-family: 'M PLUS Rounded 1c', sans-serif;
+    font-weight: 800;
+    color: #C96F4A;
+    font-size: 30px !important;
+    letter-spacing: 0.18em;
     margin: 0;
-    line-height: 1.1;
+    line-height: 1.15;
 }
 .title-area p {
-    color: #8a7a50;
-    font-size: 12px !important;
-    letter-spacing: 0.14em;
-    margin: 0.25rem 0 0;
+    color: #A08B76;
+    font-size: 13px !important;
+    letter-spacing: 0.08em;
+    margin: 4px 0 0;
 }
 
+/* ページ切替・集計範囲のラジオ（ピル型） */
+div[data-testid="stRadio"] div[role="radiogroup"] {
+    gap: 8px !important;
+    flex-wrap: wrap;
+}
+div[data-testid="stRadio"] label {
+    background: #FFFEFA !important;
+    border: 1.5px solid #EADBC8 !important;
+    border-radius: 999px !important;
+    padding: 7px 16px !important;
+    cursor: pointer;
+    transition: background 0.12s ease, border-color 0.12s ease;
+}
+div[data-testid="stRadio"] label:hover { border-color: #F2B880 !important; }
+div[data-testid="stRadio"] label:has(input:checked) {
+    background: #FDE8D8 !important;
+    border-color: #E8836B !important;
+}
+div[data-testid="stRadio"] label p {
+    color: #6B5B4A !important;
+    font-weight: 700 !important;
+    font-size: 14px !important;
+}
+
+/* 通常ボタン（全選択・全解除など） */
+div[data-testid="stButton"] button {
+    background: #FFFEFA !important;
+    border: 1.5px solid #EADBC8 !important;
+    border-radius: 999px !important;
+    color: #6B5B4A !important;
+    font-weight: 700 !important;
+    min-height: 44px !important;
+    box-shadow: 0 2px 8px rgba(180, 140, 90, 0.08);
+    transition: background 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
+    touch-action: manipulation;
+}
+div[data-testid="stButton"] button:hover {
+    background: #FFF3E6 !important;
+    border-color: #F2B880 !important;
+    color: #C96F4A !important;
+}
+div[data-testid="stButton"] button:active { transform: scale(0.98); }
+
+/* 案内ボックス */
 .note-box {
-    background: #0e140e;
-    border: 1px solid #2a332a;
-    border-radius: 8px;
-    padding: 8px 12px;
-    color: #b8b094;
-    font-size: 13px !important;
-    line-height: 1.5;
-    margin-bottom: 10px;
+    background: #FFFEFA;
+    border: 1px solid #F0E2D0;
+    border-radius: 16px;
+    box-shadow: 0 4px 16px rgba(180, 140, 90, 0.10);
+    padding: 12px 16px;
+    color: #6B5B4A;
+    font-size: 14px !important;
+    line-height: 1.65;
+    margin: 10px 0 14px;
+}
+.note-box b { color: #C96F4A; }
+
+/* 見出し（**...**） */
+div[data-testid="stMarkdownContainer"] p strong {
+    color: #5A4A3A;
+    font-family: 'M PLUS Rounded 1c', sans-serif;
+    font-size: 16px;
 }
 
 /* 1ページ目：数字ボタン（丸全体＋周囲までクリック判定） */
-.st-key-number_grid div[data-testid="stHorizontalBlock"] {
-    gap: 4px !important;
-}
-.st-key-number_grid div[data-testid="column"] {
-    padding: 0 !important;
-}
+.st-key-number_grid div[data-testid="stHorizontalBlock"] { gap: 6px !important; }
+.st-key-number_grid div[data-testid="column"] { padding: 0 !important; }
 .st-key-number_grid button {
     position: relative !important;
     width: 100% !important;
@@ -115,21 +174,21 @@ header[data-testid="stHeader"] { height: 0 !important; min-height: 0 !important;
     aspect-ratio: 1 / 1 !important;
     height: auto !important;
     min-height: 56px !important;
-    margin: 4px auto !important;
+    margin: 5px auto !important;
     padding: 0 !important;
     border-radius: 50% !important;
-    background: #141a14 !important;
-    border: 2px solid #353a2a !important;
-    color: #b8ad8a !important;
+    background: #FFFEFA !important;
+    border: 2px solid #EADBC8 !important;
+    color: #6B5B4A !important;
+    box-shadow: 0 3px 10px rgba(180, 140, 90, 0.12) !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
     cursor: pointer !important;
-    transition: transform 0.08s ease, border-color 0.12s ease;
+    transition: transform 0.08s ease, border-color 0.12s ease, background 0.12s ease;
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
 }
-/* 丸の外側8pxまで判定を広げる */
 .st-key-number_grid button::after {
     content: "" !important;
     position: absolute !important;
@@ -137,14 +196,16 @@ header[data-testid="stHeader"] { height: 0 !important; min-height: 0 !important;
     border-radius: 50% !important;
 }
 .st-key-number_grid button:hover {
-    border-color: #d4af37 !important;
-    color: #d4af37 !important;
-    transform: scale(1.05);
+    background: #FFF3E6 !important;
+    border-color: #F2B880 !important;
+    color: #C96F4A !important;
+    transform: scale(1.06);
 }
-.st-key-number_grid button:active { transform: scale(0.97); }
+.st-key-number_grid button:active { transform: scale(0.96); }
 .st-key-number_grid button p {
+    font-family: 'M PLUS Rounded 1c', sans-serif;
     font-size: 19px !important;
-    font-weight: 700 !important;
+    font-weight: 800 !important;
     line-height: 1 !important;
     margin: 0 !important;
     pointer-events: none !important;
@@ -152,88 +213,136 @@ header[data-testid="stHeader"] { height: 0 !important; min-height: 0 !important;
 /* 選択中（primary） */
 .st-key-number_grid button[data-testid="stBaseButton-primary"],
 .st-key-number_grid button[kind="primary"] {
-    background: radial-gradient(circle at 38% 35%, #f0c845, #c8920a) !important;
-    border-color: #f5d76e !important;
-    color: #1a0800 !important;
+    background: radial-gradient(circle at 35% 30%, #FFD9A8, #F2997A) !important;
+    border-color: #F6B17A !important;
+    color: #5A341F !important;
+    box-shadow: 0 6px 16px rgba(242, 153, 122, 0.45) !important;
 }
 .st-key-number_grid button[data-testid="stBaseButton-primary"]:hover,
-.st-key-number_grid button[kind="primary"]:hover {
-    color: #1a0800 !important;
+.st-key-number_grid button[kind="primary"]:hover { color: #5A341F !important; }
+.st-key-number_grid button::before {
+    content: "🐾";
+    position: absolute;
+    top: -4px;
+    right: -2px;
+    font-size: 15px;
+    line-height: 1;
+    opacity: 0;
+    transform: rotate(18deg) scale(0.6);
+    transition: opacity 0.12s ease, transform 0.12s ease;
+    pointer-events: none;
+    z-index: 2;
 }
+.st-key-number_grid button:hover::before { opacity: 0.35; transform: rotate(18deg) scale(1); }
+.st-key-number_grid button[data-testid="stBaseButton-primary"]::before,
+.st-key-number_grid button[kind="primary"]::before {
+    opacity: 1;
+    transform: rotate(18deg) scale(1.15);
+}
+
 /* 抽選ボタン */
 .st-key-draw_button button {
-    height: 56px !important;
-    font-size: 18px !important;
-    font-weight: 700 !important;
-    border-radius: 12px !important;
-    margin-top: 8px !important;
-    touch-action: manipulation;
+    height: 58px !important;
+    border-radius: 999px !important;
+    margin-top: 12px !important;
+    background: linear-gradient(90deg, #F2997A, #F2B880) !important;
+    border: none !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 8px 20px rgba(242, 153, 122, 0.45) !important;
 }
+.st-key-draw_button button p {
+    font-family: 'M PLUS Rounded 1c', sans-serif;
+    font-size: 18px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.06em;
+}
+.st-key-draw_button button:hover { filter: brightness(1.05); color: #FFFFFF !important; }
+.st-key-draw_button button:disabled { opacity: 0.45 !important; box-shadow: none !important; }
 
 /* 2ページ目：出目表 */
 .loto-table-wrap {
     overflow-x: auto;
     max-height: 68vh;
-    border: 1px solid #2a332a;
-    border-radius: 8px;
-    background: #0b100b;
+    border: 1px solid #F0E2D0;
+    border-radius: 16px;
+    background: #FFFEFA;
+    box-shadow: 0 4px 16px rgba(180, 140, 90, 0.10);
 }
 table.loto-grid {
     width: 100%;
     border-collapse: collapse;
-    font-size: 12px !important;
+    font-size: 12.5px !important;
     white-space: nowrap;
+    color: #6B5B4A;
 }
 table.loto-grid th, table.loto-grid td {
-    border: 1px solid #1d261d;
-    padding: 3px 4px;
+    border: 1px solid #F1E6D8;
+    padding: 4px 5px;
     text-align: center;
-    font-size: 12px !important;
+    font-size: 12.5px !important;
 }
+table.loto-grid tbody tr:nth-child(even) td { background: #FFF9F1; }
 table.loto-grid th {
-    background: #142014;
-    color: #d4af37;
+    background: #EAF3EA;
+    color: #4E6B52;
+    font-weight: 700;
     position: sticky;
     top: 0;
     z-index: 1;
 }
-td.hit-main { background: #d4af37; color: #100900; font-weight: 700; }
-td.hit-slide { background: #2f6f4e; color: #f0fff6; font-weight: 700; }
-td.hit-consec { background: #9c3b2b; color: #fff5f2; font-weight: 700; }
+table.loto-grid td.hit-main { background: #FBD9A0; color: #6B4A1F; font-weight: 700; }
+table.loto-grid td.hit-slide { background: #CDE8D2; color: #2F5D3A; font-weight: 700; }
+table.loto-grid td.hit-consec { background: #F8C4B8; color: #7A3524; font-weight: 700; }
 
+/* 結果・ランキングカード */
 .result-wrapper {
-    background: #0d120d;
-    border: 1px solid #2a332a;
-    border-radius: 10px;
-    padding: 12px;
+    background: #FFFEFA;
+    border: 1px solid #F0E2D0;
+    border-radius: 20px;
+    box-shadow: 0 4px 16px rgba(180, 140, 90, 0.10);
+    padding: 14px 16px;
     text-align: center;
-    margin-top: 10px;
-    font-size: 13px !important;
+    margin-top: 12px;
+    font-size: 14px !important;
+    color: #6B5B4A;
 }
+.result-wrapper b { color: #C96F4A; }
 .result-ball {
-    width: 46px;
-    height: 46px;
+    width: 48px;
+    height: 48px;
     border-radius: 50%;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-weight: 900;
-    font-size: 15px !important;
+    font-family: 'M PLUS Rounded 1c', sans-serif;
+    font-weight: 800;
+    font-size: 16px !important;
     margin: 0 4px;
+    box-shadow: 0 4px 12px rgba(180, 140, 90, 0.25);
 }
 .rank-ball-mini {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 26px;
-    height: 26px;
+    width: 30px;
+    height: 30px;
     border-radius: 50%;
-    background: radial-gradient(circle at 38% 35%, #f0c845, #c8920a);
-    color: #1a0800;
-    font-weight: 900;
-    font-size: 12px !important;
+    background: radial-gradient(circle at 35% 30%, #FFD9A8, #F2997A);
+    color: #5A341F;
+    font-family: 'M PLUS Rounded 1c', sans-serif;
+    font-weight: 800;
+    font-size: 13px !important;
+    box-shadow: 0 3px 8px rgba(242, 153, 122, 0.35);
 }
-footer, #MainMenu { display: none !important; }
+.paw-trail {
+    text-align: center;
+    color: #D9BFA3;
+    font-size: 15px;
+    letter-spacing: 0.9em;
+    margin: 22px 0 4px;
+    opacity: 0.75;
+    user-select: none;
+}
 </style>
 """, unsafe_allow_html=True)
 
@@ -280,7 +389,7 @@ if "scroll_to_result" not in st.session_state:
 st.markdown(
     "<div class='title-area'><div class='cat-header'>"
     + CAT_LEFT + "<h1>LOTO 7</h1>" + CAT_RIGHT
-    + "</div><p>PICK YOUR NUMBERS · DRAW 7 · FEEL THE LUCK</p></div>",
+    + "</div><p>🐾 すきな数字を選んで、ゆっくり抽選 🐾</p></div>",
     unsafe_allow_html=True,
 )
 
@@ -307,9 +416,9 @@ if page == "🎰 抽選シミュレーター":
     selected = sorted(st.session_state.selected_numbers)
     current_count = len(selected)
     msg = (
-        f"あと <b>{7 - current_count}</b> 個以上選んでください（現在 {current_count} / 37 個）"
+        f"あと <b>{7 - current_count}</b> 個以上選んでにゃ（現在 {current_count} / 37 個）"
         if current_count < 7
-        else f"✦ {current_count} 個選択中 ✦ 抽選の準備ができています！"
+        else f"🐱 {current_count} 個選択中！抽選の準備ができたにゃ 🐾"
     )
     st.markdown(f'<div class="note-box">{msg}</div>', unsafe_allow_html=True)
 
@@ -328,22 +437,23 @@ if page == "🎰 抽選シミュレーター":
                     )
 
     with st.container(key="draw_button"):
-        if st.button("👇 抽選する", disabled=(current_count < 7), use_container_width=True):
+        if st.button("🐾 抽選するにゃ", type="primary", disabled=(current_count < 7), use_container_width=True):
             st.session_state.result = sorted(random.sample(selected, 7))
             st.session_state.scroll_to_result = True
             st.rerun()
 
     if st.session_state.result:
         colors = [
-            ("#c82020", "#fff"), ("#e86030", "#fff"), ("#e8c030", "#1a0800"),
-            ("#30a040", "#fff"), ("#2070d0", "#fff"), ("#7830b0", "#fff"), ("#d4af37", "#1a0800"),
+            ("#F8C4B8", "#7A3524"), ("#FBD9A0", "#6B4A1F"), ("#F7E7A1", "#6B5A1F"),
+            ("#CDE8D2", "#2F5D3A"), ("#BCDCF2", "#2F4E6B"), ("#DCCBF2", "#4E356B"),
+            ("#F6B17A", "#5A341F"),
         ]
         balls = "".join(
             f'<span class="result-ball" style="background:{bg};color:{tc};">{num:02d}</span>'
             for (bg, tc), num in zip(colors, st.session_state.result)
         )
         st.markdown(
-            f'<div class="result-wrapper"><div>◆ WINNING NUMBERS ◆</div><div style="margin-top:8px;">{balls}</div></div>',
+            f'<div class="result-wrapper"><div>🐱 にゃーん！抽選結果 🐾</div><div style="margin-top:8px;">{balls}</div></div>',
             unsafe_allow_html=True,
         )
         if st.session_state.scroll_to_result:
@@ -354,7 +464,7 @@ if page == "🎰 抽選シミュレーター":
             )
 
 else:
-    with st.spinner("当選番号を最新化しています…（初回は第1回から取得するため少し時間がかかります）"):
+    with st.spinner("🐱 当選番号を最新化してるにゃ…（初回は第1回から取得するため少し時間がかかります）"):
         history, update_error = load_history_auto(
             DATA_PATH.stat().st_mtime if DATA_PATH.exists() else 0.0
         )
@@ -386,9 +496,9 @@ else:
         f'<div class="note-box">'
         f'現在の回は<b>{latest_round}</b>回です（保有データ: 第{oldest_round}回〜第{latest_round}回 / {total_available}回分）<br>'
         f'表示・集計中: <b>第{range_oldest}回〜第{range_latest}回（{total}回分）</b><br>'
-        f'<span style="color:#d4af37;">■</span> 当選 '
-        f'<span style="color:#9c3b2b;">■</span> 連続（前回一致） '
-        f'<span style="color:#2f6f4e;">■</span> スライド（前回±1）'
+        f'<span style="color:#F2B880;">■</span> 当選 '
+        f'<span style="color:#E8836B;">■</span> 連続（前回一致） '
+        f'<span style="color:#8FB996;">■</span> スライド（前回±1）'
         f'{warn}</div>',
         unsafe_allow_html=True,
     )
@@ -467,15 +577,15 @@ else:
                 unsafe_allow_html=True,
             )
 
-    ranking("よく出る数字 TOP10", sorted(stats, key=lambda x: (-x["count"], x["num"]))[:10])
-    ranking("出ていない数字 BOTTOM10", sorted(stats, key=lambda x: (x["count"], x["num"]))[:10])
+    ranking("🐾 よく出る数字 TOP10", sorted(stats, key=lambda x: (-x["count"], x["num"]))[:10])
+    ranking("🐾 出ていない数字 BOTTOM10", sorted(stats, key=lambda x: (x["count"], x["num"]))[:10])
     ranking(
-        "長く出ていない数字 TOP10",
+        "🐾 長く出ていない数字 TOP10",
         sorted(stats, key=lambda x: (-last_seen_gap[x["num"]], x["num"]))[:10],
     )
 
     # 全数字の出現回数（01〜37）
-    st.markdown("**全数字の出現回数・出現率**")
+    st.markdown("**🐾 全数字の出現回数・出現率**")
     rows_html = "".join(
         f"<tr>{''.join(f'<td><span class=\"rank-ball-mini\">{s['num']:02d}</span><br>{s['count']}回<br>{s['pct']:.1f}%</td>' for s in stats[i:i + 10])}</tr>"
         for i in range(0, 37, 10)
@@ -485,3 +595,5 @@ else:
         f"<tbody>{rows_html}</tbody></table></div>",
         unsafe_allow_html=True,
     )
+
+st.markdown('<div class="paw-trail">🐾🐾🐾</div>', unsafe_allow_html=True)
