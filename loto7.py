@@ -2,10 +2,13 @@ import streamlit as st
 import streamlit.components.v1 as components
 import random
 import re
+import time
 import requests
 from html.parser import HTMLParser
 from collections import Counter
 from datetime import datetime
+
+MONTHS_BACK = 60  # 5年分（固定）
 
 CAT_LEFT = (
     '<svg width="60" height="56" viewBox="0 0 80 72" fill="none" xmlns="http://www.w3.org/2000/svg">'
@@ -357,8 +360,8 @@ def _parse_draws_from_html(html: str) -> dict:
     return draws
 
 
-@st.cache_data(ttl=3600, show_spinner=False)
-def fetch_rakuten_loto7_bulk(months_back: int = 24):
+@st.cache_data(ttl=86400, show_spinner=False)
+def fetch_rakuten_loto7_bulk(months_back: int = MONTHS_BACK):
     headers = {
         "User-Agent": (
             "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
@@ -383,16 +386,16 @@ def fetch_rakuten_loto7_bulk(months_back: int = 24):
     for url in urls:
         try:
             res = requests.get(url, headers=headers, timeout=8)
-            if res.status_code != 200:
-                continue
-            res.encoding = res.apparent_encoding or "utf-8"
-            parsed = _parse_draws_from_html(res.text)
-            if parsed:
-                fetched_pages += 1
-                for r_num, nums in parsed.items():
-                    all_draws.setdefault(r_num, nums)
+            if res.status_code == 200:
+                res.encoding = res.apparent_encoding or "utf-8"
+                parsed = _parse_draws_from_html(res.text)
+                if parsed:
+                    fetched_pages += 1
+                    for r_num, nums in parsed.items():
+                        all_draws.setdefault(r_num, nums)
         except Exception:
-            continue
+            pass
+        time.sleep(0.15)
 
     if not all_draws:
         return {"error": "楽天宝くじから当せん番号データを取得できませんでした。"}
@@ -523,9 +526,7 @@ with tab_draw:
             """, height=0)
 
 with tab_stats:
-    col_slider, col_ref = st.columns([3, 1])
-    with col_slider:
-        months_back = st.slider("取得する過去月数", min_value=3, max_value=36, value=24, step=3)
+    col_info, col_ref = st.columns([3, 1])
     with col_ref:
         st.markdown('<div class="ctrl-btn">', unsafe_allow_html=True)
         if st.button("🔄 更新", use_container_width=True):
@@ -533,19 +534,20 @@ with tab_stats:
             st.rerun()
         st.markdown('</div>', unsafe_allow_html=True)
 
-    with st.spinner(f"楽天宝くじから直近{months_back}ヶ月分のデータを収集中..."):
-        stats = fetch_rakuten_loto7_bulk(months_back)
+    with st.spinner(f"楽天宝くじから最大{MONTHS_BACK // 12}年分（{MONTHS_BACK}ヶ月分）のデータを収集中..."):
+        stats = fetch_rakuten_loto7_bulk(MONTHS_BACK)
 
     if not stats or "error" in stats:
         err_msg = stats.get("error", "不明なエラー") if isinstance(stats, dict) else "不明なエラー"
         st.error(f"データの取得に失敗しました: {err_msg}")
     else:
-        st.markdown(
-            f'<div style="color:#8a7a50;font-size:0.85rem;margin-bottom:0.4rem;">'
-            f'集計対象: <b>{stats["total_draws"]} 回分</b>（{stats["fetched_pages"]} ページ取得 / 最新: <b>第{stats["latest_round"]}回</b>）'
-            f'</div>',
-            unsafe_allow_html=True
-        )
+        with col_info:
+            st.markdown(
+                f'<div style="color:#8a7a50;font-size:0.85rem;padding-top:0.3rem;">'
+                f'集計対象: <b>{stats["total_draws"]} 回分</b>（最大{MONTHS_BACK // 12}年分 / {stats["fetched_pages"]} ページ取得 / 最新: <b>第{stats["latest_round"]}回</b>）'
+                f'</div>',
+                unsafe_allow_html=True
+            )
 
         latest_balls = "".join(
             f'<span class="rank-ball-mini" style="margin:0 3px;">{n:02d}</span>'
