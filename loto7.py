@@ -140,13 +140,16 @@ div[data-testid="stTabs"] [role="tab"][aria-selected="true"] {
     color: #FFFFFF !important;
     background: linear-gradient(90deg, #FF8A66, #FFB26B) !important;
 }
-div[data-baseweb="tab-highlight"] { background-color: #F2785C !important; }
+div[data-baseweb="tab-highlight"], div[data-baseweb="tab-border"] { display: none !important; }
 div[data-testid="stTabs"] [role="tablist"] {
     flex-wrap: wrap !important;
     overflow: visible !important;
     gap: 6px !important;
+    justify-content: center !important;
+    border-bottom: none !important;
+    margin-bottom: 8px !important;
 }
-div[data-baseweb="tab-border"] { background-color: #F0E2D0 !important; }
+
 div[data-testid="stRadio"] label {
     background: #FFFEFA !important;
     border: 1.5px solid #EADBC8 !important;
@@ -640,7 +643,7 @@ else:
         f"<td>{odd_total}</td><td>{total * 7 - odd_total}</td><td>{sum_avg:.0f}</td></tr>"
     )
     table_html = (
-        '<div class="loto-table-wrap" style="height:730px;">'
+        '<div class="loto-table-wrap" style="height:900px;">'
         '<table class="loto-grid compact"><thead><tr>'
         f'<th>回号</th><th>当選番号</th>{header_cells}<th>奇</th><th>偶</th><th>合計</th>'
         f'</tr></thead><tbody>{"".join(body_rows)}</tbody></table></div>'
