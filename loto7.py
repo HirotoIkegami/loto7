@@ -5,7 +5,7 @@ from pathlib import Path
 import streamlit as st
 import streamlit.components.v1 as components
 
-DATA_PATH = Path("data/loto7_history.json")
+DATA_PATH = Path(__file__).resolve().parent / "data" / "loto7_history.json"
 
 CAT_LEFT = (
     '<svg width="48" height="44" viewBox="0 0 80 72" fill="none" xmlns="http://www.w3.org/2000/svg">'
@@ -223,14 +223,16 @@ footer, #MainMenu { display: none !important; }
 
 
 @st.cache_data(show_spinner=False)
-def load_history() -> dict[int, list[int]]:
+def load_history(_mtime: float) -> dict[int, list[int]]:
+    # _mtime をキーにすることで、update_data.py でJSONが更新されたら
+    # アプリを再起動しなくても新しい回が反映される。
     if not DATA_PATH.exists():
         return {}
     raw = json.loads(DATA_PATH.read_text(encoding="utf-8"))
     return {int(k): sorted(int(x) for x in v) for k, v in raw.items()}
 
 
-history = load_history()
+history = load_history(DATA_PATH.stat().st_mtime if DATA_PATH.exists() else 0.0)
 all_rounds = sorted(history.keys(), reverse=True)
 
 if "result" not in st.session_state:
@@ -319,35 +321,62 @@ else:
     latest_round = all_rounds[0]
     oldest_round = all_rounds[-1]
     total_available = len(all_rounds)
+    missing_count = (latest_round - oldest_round + 1) - total_available
 
+    # 集計範囲（初期値は全期間 = 第1回〜最新回）
+    range_options = {"全期間": None, "直近100回": 100, "直近50回": 50, "直近30回": 30, "直近10回": 10}
+    range_label = st.radio(
+        "集計範囲", list(range_options), horizontal=True, label_visibility="collapsed"
+    )
+    span = range_options[range_label]
+    rounds = all_rounds if span is None else all_rounds[:span]
+    rounds = sorted(rounds, reverse=True)
+    range_oldest, range_latest = rounds[-1], rounds[0]
+    total = len(rounds)
+
+    warn = f'<br>⚠ 第{oldest_round}〜{latest_round}回のうち{missing_count}回分が未取得です。`python update_data.py` を実行してください。' if missing_count else ""
     st.markdown(
         f'<div class="note-box">'
-        f'現在の回は<b>{latest_round}</b>回です（全件固定: 第{oldest_round}回〜第{latest_round}回 / {total_available}回分）<br>'
+        f'現在の回は<b>{latest_round}</b>回です（保有データ: 第{oldest_round}回〜第{latest_round}回 / {total_available}回分）<br>'
+        f'表示・集計中: <b>第{range_oldest}回〜第{range_latest}回（{total}回分）</b><br>'
         f'<span style="color:#d4af37;">■</span> 当選 '
         f'<span style="color:#9c3b2b;">■</span> 連続（前回一致） '
         f'<span style="color:#2f6f4e;">■</span> スライド（前回±1）'
-        f'</div>',
+        f'{warn}</div>',
         unsafe_allow_html=True,
     )
 
+    # --- 出目表 ---
     header_cells = "".join(f"<th>{n:02d}</th>" for n in range(1, 38))
     body_rows = []
-    for r in all_rounds:
+    for r in rounds:
         nums = history[r]
         num_set = set(nums)
         prev_set = set(history.get(r - 1, []))
         slide_set = {x + 1 for x in prev_set if x + 1 <= 37} | {x - 1 for x in prev_set if x - 1 >= 1}
         odd = sum(1 for x in nums if x % 2 == 1)
         even = 7 - odd
-        total = sum(nums)
         cells = [
             f'<td class="{"hit-consec" if n in prev_set else ("hit-slide" if n in slide_set else "hit-main")}">{n:02d}</td>'
             if n in num_set else "<td></td>"
             for n in range(1, 38)
         ]
         body_rows.append(
-            f"<tr><td>{r}</td><td>{' '.join(f'{n:02d}' for n in nums)}</td>{''.join(cells)}<td>{odd}</td><td>{even}</td><td>{total}</td></tr>"
+            f"<tr><td>{r}</td><td>{' '.join(f'{n:02d}' for n in nums)}</td>{''.join(cells)}"
+            f"<td>{odd}</td><td>{even}</td><td>{sum(nums)}</td></tr>"
         )
+
+    # 各数字の出現回数（表のフッター）
+    counter = Counter()
+    for r in rounds:
+        counter.update(history[r])
+    footer_cells = "".join(f"<td><b>{counter[n]}</b></td>" for n in range(1, 38))
+    odd_total = sum(1 for r in rounds for x in history[r] if x % 2 == 1)
+    sum_avg = sum(sum(history[r]) for r in rounds) / total
+    body_rows.append(
+        f'<tr><td colspan="2">各数別の合計</td>{footer_cells}'
+        f"<td>{odd_total}</td><td>{total * 7 - odd_total}</td><td>{sum_avg:.0f}</td></tr>"
+    )
 
     st.markdown(
         '<div class="loto-table-wrap"><table class="loto-grid"><thead><tr>'
@@ -358,23 +387,54 @@ else:
 
     st.divider()
 
-    counter = Counter()
-    for r in all_rounds:
-        counter.update(history[r])
-
-    top10 = sorted(
-        [{"num": n, "count": counter[n], "pct": counter[n] / total_available * 100} for n in range(1, 38)],
-        key=lambda x: (-x["count"], x["num"]),
-    )[:10]
+    # --- 統計 ---
+    stats = [
+        {"num": n, "count": counter[n], "pct": counter[n] / total * 100}
+        for n in range(1, 38)
+    ]
+    # 最後に出現してから何回空いているか（全保有データ基準）
+    last_seen_gap = {}
+    for n in range(1, 38):
+        gap = 0
+        for r in all_rounds:  # 新しい順
+            if n in history[r]:
+                break
+            gap += 1
+        last_seen_gap[n] = gap
 
     st.markdown(
-        f'<div class="note-box">集計対象（全件固定）: <b>{total_available} 回分</b>（第{oldest_round}回〜第{latest_round}回）</div>',
+        f'<div class="note-box">集計対象: <b>{total}回分</b>（第{range_oldest}回〜第{range_latest}回）'
+        f'／ 合計の平均 <b>{sum_avg:.1f}</b>'
+        f'／ 奇数の平均 <b>{odd_total / total:.2f}</b>個・偶数の平均 <b>{7 - odd_total / total:.2f}</b>個</div>',
         unsafe_allow_html=True,
     )
-    for idx, item in enumerate(top10, start=1):
-        st.markdown(
-            f'<div class="result-wrapper" style="display:flex;justify-content:space-between;align-items:center;margin:4px 0;padding:6px 12px;">'
-            f'<div><b>#{idx}</b> <span class="rank-ball-mini">{item["num"]:02d}</span></div>'
-            f'<div>出現率 <b>{item["pct"]:.1f}%</b>（{item["count"]} / {total_available}回）</div></div>',
-            unsafe_allow_html=True,
-        )
+
+    def ranking(title: str, items: list[dict]) -> None:
+        st.markdown(f"**{title}**")
+        for idx, item in enumerate(items, start=1):
+            st.markdown(
+                f'<div class="result-wrapper" style="display:flex;justify-content:space-between;align-items:center;margin:4px 0;padding:6px 12px;">'
+                f'<div><b>#{idx}</b> <span class="rank-ball-mini">{item["num"]:02d}</span></div>'
+                f'<div>出現率 <b>{item["pct"]:.1f}%</b>（{item["count"]} / {total}回）'
+                f'・{last_seen_gap[item["num"]]}回空き</div></div>',
+                unsafe_allow_html=True,
+            )
+
+    ranking("よく出る数字 TOP10", sorted(stats, key=lambda x: (-x["count"], x["num"]))[:10])
+    ranking("出ていない数字 BOTTOM10", sorted(stats, key=lambda x: (x["count"], x["num"]))[:10])
+    ranking(
+        "長く出ていない数字 TOP10",
+        sorted(stats, key=lambda x: (-last_seen_gap[x["num"]], x["num"]))[:10],
+    )
+
+    # 全数字の出現回数（01〜37）
+    st.markdown("**全数字の出現回数・出現率**")
+    rows_html = "".join(
+        f"<tr>{''.join(f'<td><span class=\"rank-ball-mini\">{s['num']:02d}</span><br>{s['count']}回<br>{s['pct']:.1f}%</td>' for s in stats[i:i + 10])}</tr>"
+        for i in range(0, 37, 10)
+    )
+    st.markdown(
+        f'<div class="loto-table-wrap" style="max-height:none;"><table class="loto-grid">'
+        f"<tbody>{rows_html}</tbody></table></div>",
+        unsafe_allow_html=True,
+    )
