@@ -120,16 +120,26 @@ div[data-testid="stRadio"] div[role="radiogroup"] {
     justify-content: center !important;
     margin: 0 auto !important;
 }
-div[data-testid="stRadio"] label > div:first-child { display: none !important; }
+div[data-testid="stRadio"] label > div:first-child,
+div[data-testid="stRadio"] label div:has(> input[type="radio"]),
+div[data-testid="stRadio"] input[type="radio"] { display: none !important; }
 /* ランキングのタブ */
 button[data-baseweb="tab"] {
     font-family: 'M PLUS Rounded 1c', sans-serif !important;
     font-weight: 700 !important;
     font-size: 14px !important;
-    color: #A08B76 !important;
-    padding: 8px 10px !important;
+    color: #8A7560 !important;
+    background: #FFF1DE !important;
+    border-radius: 999px !important;
+    padding: 8px 14px !important;
+    margin-right: 6px !important;
 }
-button[data-baseweb="tab"][aria-selected="true"] { color: #E0653F !important; }
+button[data-baseweb="tab"] * { color: inherit !important; }
+button[data-baseweb="tab"]:hover { color: #E0653F !important; background: #FFE7D1 !important; }
+button[data-baseweb="tab"][aria-selected="true"] {
+    color: #FFFFFF !important;
+    background: linear-gradient(90deg, #FF8A66, #FFB26B) !important;
+}
 div[data-baseweb="tab-highlight"] { background-color: #F2785C !important; }
 div[data-baseweb="tab-border"] { background-color: #F0E2D0 !important; }
 div[data-testid="stRadio"] label {
@@ -327,6 +337,20 @@ table.loto-grid th {
 table.loto-grid td.hit-main { background: #FFD27A; color: #6B4A1F; font-weight: 700; }
 table.loto-grid td.hit-slide { background: #A9DFB4; color: #2F5D3A; font-weight: 700; }
 table.loto-grid td.hit-consec { background: #FFB09E; color: #7A3524; font-weight: 700; }
+/* 出目表本体：42列を左カラムに横スクロールなしで収めるため詰める */
+table.loto-grid.compact { font-size: 11px !important; }
+table.loto-grid.compact th, table.loto-grid.compact td {
+    padding: 3px 1px;
+    font-size: 11px !important;
+}
+table.loto-grid.compact td.win-nums { font-size: 10.5px !important; letter-spacing: -0.03em; }
+table.loto-grid.compact th:first-child, table.loto-grid.compact td:first-child {
+    position: sticky;
+    left: 0;
+    background: #FFFEFA;
+    z-index: 2;
+}
+table.loto-grid.compact th:first-child { background: #DFF0DF; z-index: 3; }
 
 /* 結果・ランキングカード */
 .result-wrapper {
@@ -427,12 +451,14 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-page = st.radio(
-    "ページ切替",
-    ["🎰 抽選シミュレーター", "📊 出目表・統計"],
-    horizontal=True,
-    label_visibility="collapsed",
-)
+_pl, _pc, _pr = st.columns([1, 2.4, 1])
+with _pc:
+    page = st.radio(
+        "ページ切替",
+        ["🎰 抽選シミュレーター", "📊 出目表・統計"],
+        horizontal=True,
+        label_visibility="collapsed",
+    )
 
 if page == "🎰 抽選シミュレーター":
     with st.container(key="top_buttons"):
@@ -517,9 +543,11 @@ else:
 
     # 集計範囲（初期値は全期間 = 第1回〜最新回）
     range_options = {"全期間": None, "直近100回": 100, "直近50回": 50, "直近30回": 30, "直近10回": 10}
-    range_label = st.radio(
-        "集計範囲", list(range_options), horizontal=True, label_visibility="collapsed"
-    )
+    _rl, _rc, _rr = st.columns([1, 3.2, 1])
+    with _rc:
+        range_label = st.radio(
+            "集計範囲", list(range_options), horizontal=True, label_visibility="collapsed"
+        )
     span = range_options[range_label]
     rounds = all_rounds if span is None else all_rounds[:span]
     rounds = sorted(rounds, reverse=True)
@@ -540,7 +568,7 @@ else:
 
     # 2ページ目だけ横幅を広げて2カラム表示にする
     st.markdown(
-        "<style>.block-container{max-width:1240px !important;}</style>",
+        "<style>.block-container{max-width:1680px !important;}</style>",
         unsafe_allow_html=True,
     )
 
@@ -560,7 +588,7 @@ else:
             for n in range(1, 38)
         ]
         body_rows.append(
-            f"<tr><td>{r}</td><td>{' '.join(f'{n:02d}' for n in nums)}</td>{''.join(cells)}"
+            f"<tr><td>{r}</td><td class=\"win-nums\">{' '.join(f'{n:02d}' for n in nums)}</td>{''.join(cells)}"
             f"<td>{odd}</td><td>{even}</td><td>{sum(nums)}</td></tr>"
         )
 
@@ -575,8 +603,8 @@ else:
         f"<td>{odd_total}</td><td>{total * 7 - odd_total}</td><td>{sum_avg:.0f}</td></tr>"
     )
     table_html = (
-        '<div class="loto-table-wrap" style="max-height:calc(100vh - 300px);min-height:420px;">'
-        '<table class="loto-grid"><thead><tr>'
+        '<div class="loto-table-wrap" style="height:clamp(520px, calc(100vh - 230px), 660px);">'
+        '<table class="loto-grid compact"><thead><tr>'
         f'<th>回号</th><th>当選番号</th>{header_cells}<th>奇</th><th>偶</th><th>合計</th>'
         f'</tr></thead><tbody>{"".join(body_rows)}</tbody></table></div>'
     )
@@ -605,7 +633,7 @@ else:
                 unsafe_allow_html=True,
             )
 
-    left, right = st.columns([1.25, 1], gap="large")
+    left, right = st.columns([1.85, 1], gap="large")
     with left:
         st.markdown("**🐾 出目表**")
         st.markdown(table_html, unsafe_allow_html=True)
@@ -627,15 +655,15 @@ else:
         with tab_gap:
             ranking(sorted(stats, key=lambda x: (-last_seen_gap[x["num"]], x["num"]))[:10])
 
-        st.markdown("**🐾 全数字の出現回数・出現率**")
-        rows_html = "".join(
-            f"<tr>{''.join(f'<td><span class="rank-ball-mini">{x['num']:02d}</span><br>{x['count']}回<br>{x['pct']:.1f}%</td>' for x in stats[i:i + 10])}</tr>"
-            for i in range(0, 37, 10)
-        )
-        st.markdown(
-            f'<div class="loto-table-wrap" style="max-height:none;"><table class="loto-grid">'
-            f"<tbody>{rows_html}</tbody></table></div>",
-            unsafe_allow_html=True,
-        )
+    st.markdown("**🐾 全数字の出現回数・出現率**")
+    rows_html = "".join(
+        f"<tr>{''.join(f'<td style=\"padding:10px 6px;font-size:14px !important;\"><span class="rank-ball-mini">{x['num']:02d}</span> <b>{x['count']}回</b> {x['pct']:.1f}%</td>' for x in stats[i:i + 10])}</tr>"
+        for i in range(0, 37, 10)
+    )
+    st.markdown(
+        f'<div class="loto-table-wrap" style="max-height:none;"><table class="loto-grid" style="width:100%;">'
+        f"<tbody>{rows_html}</tbody></table></div>",
+        unsafe_allow_html=True,
+    )
 
 st.markdown('<div class="paw-trail">🐾🐾🐾</div>', unsafe_allow_html=True)
