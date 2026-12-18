@@ -5,6 +5,7 @@ import re
 import requests
 from html.parser import HTMLParser
 from collections import Counter
+from datetime import datetime
 
 CAT_LEFT = (
     '<svg width="60" height="56" viewBox="0 0 80 72" fill="none" xmlns="http://www.w3.org/2000/svg">'
@@ -314,9 +315,50 @@ class TableRowParser(HTMLParser):
                 self.rows.append(self.current_row)
 
 
+def _iter_recent_yyyymm(months_back: int):
+    now = datetime.now()
+    y, m = now.year, now.month
+    for _ in range(months_back):
+        yield f"{y:04d}{m:02d}"
+        m -= 1
+        if m == 0:
+            m = 12
+            y -= 1
+
+
+def _parse_draws_from_html(html: str) -> dict:
+    parser = TableRowParser()
+    parser.feed(html)
+    draws = {}
+
+    for row in parser.rows:
+        row_text = " ".join(row)
+        m_round = re.search(r"第\s*0*(\d+)\s*回", row_text)
+        if not m_round:
+            continue
+        round_num = int(m_round.group(1))
+
+        nums = []
+        for cell in row:
+            if "回" in cell or "年" in cell or "月" in cell or "円" in cell or "口" in cell:
+                continue
+            for n_str in re.findall(r"\b(?:0?[1-9]|[12][0-9]|3[0-7])\b", cell):
+                n_val = int(n_str)
+                if 1 <= n_val <= 37 and n_val not in nums:
+                    nums.append(n_val)
+                if len(nums) == 7:
+                    break
+            if len(nums) == 7:
+                break
+
+        if len(nums) == 7:
+            draws[round_num] = nums
+
+    return draws
+
+
 @st.cache_data(ttl=3600, show_spinner=False)
-def fetch_rakuten_loto7_stats():
-    url = "https://takarakuji.rakuten.co.jp/backnumber/loto7/"
+def fetch_rakuten_loto7_bulk(months_back: int = 24):
     headers = {
         "User-Agent": (
             "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
@@ -327,83 +369,57 @@ def fetch_rakuten_loto7_stats():
         "Accept-Language": "ja,en-US;q=0.9,en;q=0.8",
     }
 
-    try:
-        res = requests.get(url, headers=headers, timeout=15)
-        res.raise_for_status()
-        res.encoding = res.apparent_encoding or "utf-8"
+    urls = [
+        "https://takarakuji.rakuten.co.jp/backnumber/loto7/lastresults/",
+        "https://takarakuji.rakuten.co.jp/backnumber/loto7/",
+    ] + [
+        f"https://takarakuji.rakuten.co.jp/backnumber/loto7/{ym}/"
+        for ym in _iter_recent_yyyymm(months_back)
+    ]
 
-        parser = TableRowParser()
-        parser.feed(res.text)
+    all_draws = {}
+    fetched_pages = 0
 
-        draws = {}
-
-        for row in parser.rows:
-            row_text = " ".join(row)
-            m_round = re.search(r"第\s*(\d+)\s*回", row_text)
-            if not m_round:
+    for url in urls:
+        try:
+            res = requests.get(url, headers=headers, timeout=8)
+            if res.status_code != 200:
                 continue
-            round_num = int(m_round.group(1))
+            res.encoding = res.apparent_encoding or "utf-8"
+            parsed = _parse_draws_from_html(res.text)
+            if parsed:
+                fetched_pages += 1
+                for r_num, nums in parsed.items():
+                    all_draws.setdefault(r_num, nums)
+        except Exception:
+            continue
 
-            nums = []
-            for cell in row:
-                if "回" in cell or "年" in cell or "月" in cell:
-                    continue
-                for n_str in re.findall(r"\b(?:0?[1-9]|[12][0-9]|3[0-7])\b", cell):
-                    n_val = int(n_str)
-                    if 1 <= n_val <= 37 and n_val not in nums:
-                        nums.append(n_val)
-                    if len(nums) == 7:
-                        break
-                if len(nums) == 7:
-                    break
+    if not all_draws:
+        return {"error": "楽天宝くじから当せん番号データを取得できませんでした。"}
 
-            if len(nums) == 7:
-                draws[round_num] = nums
+    sorted_rounds = sorted(all_draws.keys(), reverse=True)
+    latest_round = sorted_rounds[0]
+    latest_nums = all_draws[latest_round]
+    total_draws = len(all_draws)
 
-        if not draws:
-            plain_text = " ".join(re.sub(r"<[^>]+>", " ", res.text).split())
-            for m in re.finditer(r"第\s*(\d+)\s*回(.{0,220})", plain_text):
-                round_num = int(m.group(1))
-                segment = re.split(r"ボーナス", m.group(2))[0]
-                nums = []
-                for n_str in re.findall(r"\b(?:0?[1-9]|[12][0-9]|3[0-7])\b", segment):
-                    n_val = int(n_str)
-                    if n_val == round_num:
-                        continue
-                    if n_val not in nums:
-                        nums.append(n_val)
-                    if len(nums) == 7:
-                        break
-                if len(nums) == 7:
-                    draws[round_num] = nums
+    counter = Counter()
+    for nums in all_draws.values():
+        counter.update(nums)
 
-        if not draws:
-            return {"error": "ページは取得できましたが、回号・本数字の抽出パターンに一致しませんでした。"}
+    ranking = []
+    for num in range(1, 38):
+        cnt = counter[num]
+        pct = (cnt / total_draws) * 100
+        ranking.append({"num": num, "count": cnt, "pct": pct})
 
-        sorted_rounds = sorted(draws.keys(), reverse=True)
-        latest_round = sorted_rounds[0]
-        latest_nums = draws[latest_round]
-        total_draws = len(draws)
-
-        counter = Counter()
-        for nums in draws.values():
-            counter.update(nums)
-
-        ranking = []
-        for num in range(1, 38):
-            cnt = counter[num]
-            pct = (cnt / total_draws) * 100
-            ranking.append({"num": num, "count": cnt, "pct": pct})
-
-        ranking.sort(key=lambda x: (-x["count"], x["num"]))
-        return {
-            "latest_round": latest_round,
-            "latest_nums": latest_nums,
-            "total_draws": total_draws,
-            "ranking": ranking,
-        }
-    except Exception as e:
-        return {"error": str(e)}
+    ranking.sort(key=lambda x: (-x["count"], x["num"]))
+    return {
+        "latest_round": latest_round,
+        "latest_nums": latest_nums,
+        "total_draws": total_draws,
+        "fetched_pages": fetched_pages,
+        "ranking": ranking,
+    }
 
 
 if "result" not in st.session_state:
@@ -488,13 +504,14 @@ with tab_draw:
             for (bg, tc), num in zip(colors, st.session_state.result)
         )
         nums_str = "  ·  ".join(f"{n:02d}" for n in st.session_state.result)
-        st.markdown(f"""
-        <div class="result-wrapper" id="result-anchor">
-          <div class="result-title">◆ WINNING NUMBERS ◆</div>
-          <div class="result-balls">{balls}</div>
-          <div style="margin-top:0.8rem;color:#7a6530;letter-spacing:0.15em;font-size:clamp(0.65rem,2.5vw,0.82rem);">{nums_str}</div>
-        </div>
-        """, unsafe_allow_html=True)
+        st.markdown(
+            f'<div class="result-wrapper" id="result-anchor">'
+            f'<div class="result-title">◆ WINNING NUMBERS ◆</div>'
+            f'<div class="result-balls">{balls}</div>'
+            f'<div style="margin-top:0.8rem;color:#7a6530;letter-spacing:0.15em;font-size:clamp(0.65rem,2.5vw,0.82rem);">{nums_str}</div>'
+            f'</div>',
+            unsafe_allow_html=True
+        )
         if st.session_state.scroll_to_result:
             st.session_state.scroll_to_result = False
             components.html("""
@@ -506,81 +523,76 @@ with tab_draw:
             """, height=0)
 
 with tab_stats:
-    col_info, col_ref = st.columns([3, 1])
+    col_slider, col_ref = st.columns([3, 1])
+    with col_slider:
+        months_back = st.slider("取得する過去月数", min_value=3, max_value=36, value=24, step=3)
     with col_ref:
         st.markdown('<div class="ctrl-btn">', unsafe_allow_html=True)
-        if st.button("🔄 最新に更新", use_container_width=True):
-            fetch_rakuten_loto7_stats.clear()
+        if st.button("🔄 更新", use_container_width=True):
+            fetch_rakuten_loto7_bulk.clear()
             st.rerun()
         st.markdown('</div>', unsafe_allow_html=True)
 
-    with st.spinner("楽天宝くじから最新データを取得中..."):
-        stats = fetch_rakuten_loto7_stats()
+    with st.spinner(f"楽天宝くじから直近{months_back}ヶ月分のデータを収集中..."):
+        stats = fetch_rakuten_loto7_bulk(months_back)
 
     if not stats or "error" in stats:
         err_msg = stats.get("error", "不明なエラー") if isinstance(stats, dict) else "不明なエラー"
         st.error(f"データの取得に失敗しました: {err_msg}")
-        st.markdown("[楽天宝くじ ロト7 バックナンバーを開く](https://takarakuji.rakuten.co.jp/backnumber/loto7/)")
     else:
-        with col_info:
-            st.markdown(
-                f"<div style='color:#8a7a50;font-size:0.85rem;padding-top:0.3rem;'>"
-                f"集計対象: <b>{stats['total_draws']} 回分</b>（最新: <b>第{stats['latest_round']}回</b> / 楽天宝くじ）"
-                f"</div>",
-                unsafe_allow_html=True
-            )
+        st.markdown(
+            f'<div style="color:#8a7a50;font-size:0.85rem;margin-bottom:0.4rem;">'
+            f'集計対象: <b>{stats["total_draws"]} 回分</b>（{stats["fetched_pages"]} ページ取得 / 最新: <b>第{stats["latest_round"]}回</b>）'
+            f'</div>',
+            unsafe_allow_html=True
+        )
 
         latest_balls = "".join(
             f'<span class="rank-ball-mini" style="margin:0 3px;">{n:02d}</span>'
             for n in stats["latest_nums"]
         )
-        st.markdown(f"""
-        <div class="result-wrapper" style="padding:0.8rem;margin-top:0.4rem;">
-            <div style="color:#d4af37;font-size:0.85rem;letter-spacing:0.12em;margin-bottom:0.5rem;">
-                LATEST DRAW · 第{stats['latest_round']}回 本数字
-            </div>
-            <div>{latest_balls}</div>
-        </div>
-        """, unsafe_allow_html=True)
+        st.markdown(
+            f'<div class="result-wrapper" style="padding:0.8rem;margin-top:0.4rem;">'
+            f'<div style="color:#d4af37;font-size:0.85rem;letter-spacing:0.12em;margin-bottom:0.5rem;">'
+            f'LATEST DRAW · 第{stats["latest_round"]}回 本数字</div>'
+            f'<div>{latest_balls}</div></div>',
+            unsafe_allow_html=True
+        )
 
         st.markdown('<hr class="divider-gold">', unsafe_allow_html=True)
         st.markdown(
-            "<div class='result-title' style='text-align:center;margin-bottom:0.2rem;'>"
-            "◆ 出現率ランキング TOP 10 ◆</div>",
+            '<div class="result-title" style="text-align:center;margin-bottom:0.2rem;">'
+            '◆ 出現率ランキング TOP 10 ◆</div>',
             unsafe_allow_html=True
         )
 
         top10 = stats["ranking"][:10]
-
-        podium_html = '<div class="rank-podium">'
         medals = ["👑 1st", "🥈 2nd", "🥉 3rd"]
+        podium_cards = []
         for idx in range(3):
             item = top10[idx]
             card_cls = "podium-card rank-1" if idx == 0 else "podium-card"
-            podium_html += f"""
-            <div class="{card_cls}">
-                <div class="podium-label">{medals[idx]}</div>
-                <div class="podium-num">{item['num']:02d}</div>
-                <div class="podium-pct">{item['pct']:.1f}% <span style="font-size:0.72rem;color:#8a7a50;">({item['count']}回)</span></div>
-            </div>
-            """
-        podium_html += '</div>'
-        st.markdown(podium_html, unsafe_allow_html=True)
+            podium_cards.append(
+                f'<div class="{card_cls}">'
+                f'<div class="podium-label">{medals[idx]}</div>'
+                f'<div class="podium-num">{item["num"]:02d}</div>'
+                f'<div class="podium-pct">{item["pct"]:.1f}% '
+                f'<span style="font-size:0.72rem;color:#8a7a50;">({item["count"]}回)</span></div></div>'
+            )
+        st.markdown(
+            '<div class="rank-podium">' + "".join(podium_cards) + '</div>',
+            unsafe_allow_html=True
+        )
 
-        rows_html = ""
-        for idx, item in enumerate(top10, start=1):
-            rows_html += f"""
-            <div class="rank-row">
-                <div style="display:flex;align-items:center;gap:12px;">
-                    <span class="rank-badge">#{idx}</span>
-                    <span class="rank-ball-mini">{item['num']:02d}</span>
-                </div>
-                <div class="rank-stat">
-                    出現率 <b style="color:#5dbf70;font-size:1.05rem;">{item['pct']:.1f}%</b>
-                    <span style="color:#7a6530;font-size:0.8rem;margin-left:6px;">（{item['count']} / {stats['total_draws']}回）</span>
-                </div>
-            </div>
-            """
+        rows_html = "".join(
+            f'<div class="rank-row">'
+            f'<div style="display:flex;align-items:center;gap:12px;">'
+            f'<span class="rank-badge">#{idx}</span>'
+            f'<span class="rank-ball-mini">{item["num"]:02d}</span></div>'
+            f'<div class="rank-stat">出現率 <b style="color:#5dbf70;font-size:1.05rem;">{item["pct"]:.1f}%</b>'
+            f'<span style="color:#7a6530;font-size:0.8rem;margin-left:6px;">（{item["count"]} / {stats["total_draws"]}回）</span></div></div>'
+            for idx, item in enumerate(top10, start=1)
+        )
         st.markdown(rows_html, unsafe_allow_html=True)
 
 st.markdown(
