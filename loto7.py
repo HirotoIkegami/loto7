@@ -127,11 +127,11 @@ div[data-testid="stRadio"] input[type="radio"] { display: none !important; }
 div[data-testid="stTabs"] [role="tab"] {
     font-family: 'M PLUS Rounded 1c', sans-serif !important;
     font-weight: 700 !important;
-    font-size: 14px !important;
+    font-size: 13px !important;
     color: #8A7560 !important;
     background: #FFF1DE !important;
     border-radius: 999px !important;
-    padding: 8px 14px !important;
+    padding: 7px 12px !important;
     margin-right: 6px !important;
 }
 div[data-testid="stTabs"] [role="tab"] * { color: inherit !important; }
@@ -141,6 +141,11 @@ div[data-testid="stTabs"] [role="tab"][aria-selected="true"] {
     background: linear-gradient(90deg, #FF8A66, #FFB26B) !important;
 }
 div[data-baseweb="tab-highlight"] { background-color: #F2785C !important; }
+div[data-testid="stTabs"] [role="tablist"] {
+    flex-wrap: wrap !important;
+    overflow: visible !important;
+    gap: 6px !important;
+}
 div[data-baseweb="tab-border"] { background-color: #F0E2D0 !important; }
 div[data-testid="stRadio"] label {
     background: #FFFEFA !important;
@@ -180,11 +185,11 @@ div[data-testid="stButton"] button:hover {
 }
 div[data-testid="stButton"] button:active { transform: scale(0.98); }
 
-.st-key-top_buttons div[data-testid="stButton"] { text-align: center; }
 .st-key-top_buttons button {
-    max-width: 240px !important;
-    margin: 0 auto !important;
-    display: block !important;
+    height: 42px !important;
+    min-height: 42px !important;
+    font-size: 13px !important;
+    margin-top: 6px !important;
 }
 
 .st-key-page_switch button, .st-key-range_switch button {
@@ -483,8 +488,20 @@ with st.container(key="page_switch"):
 page = st.session_state.page
 
 if page == "🎰 抽選シミュレーター":
+    selected = sorted(st.session_state.selected_numbers)
+    current_count = len(selected)
+    msg = (
+        f"あと <b>{7 - current_count}</b> 個以上選んでにゃ 🐾（現在 {current_count} / 37 個）"
+        if current_count < 7
+        else f"🐱 {current_count} 個選択中！抽選の準備ができたにゃ 🐾"
+    )
     with st.container(key="top_buttons"):
-        _sp1, c1, c2, _sp2 = st.columns([1, 1.4, 1.4, 1])
+        _note, c1, c2 = st.columns([3.2, 1, 1])
+        with _note:
+            st.markdown(
+                f'<div class="note-box" style="margin:0;height:100%;">{msg}</div>',
+                unsafe_allow_html=True,
+            )
         with c1:
             if st.button("全選択", use_container_width=True):
                 st.session_state.selected_numbers = set(range(1, 38))
@@ -495,15 +512,6 @@ if page == "🎰 抽選シミュレーター":
                 st.session_state.selected_numbers = set()
                 st.session_state.result = None
                 st.rerun()
-
-    selected = sorted(st.session_state.selected_numbers)
-    current_count = len(selected)
-    msg = (
-        f"あと <b>{7 - current_count}</b> 個以上選んでにゃ（現在 {current_count} / 37 個）"
-        if current_count < 7
-        else f"🐱 {current_count} 個選択中！抽選の準備ができたにゃ 🐾"
-    )
-    st.markdown(f'<div class="note-box">{msg}</div>', unsafe_allow_html=True)
 
     with st.container(key="number_grid"):
         for row_start in range(1, 38, 7):
@@ -632,7 +640,7 @@ else:
         f"<td>{odd_total}</td><td>{total * 7 - odd_total}</td><td>{sum_avg:.0f}</td></tr>"
     )
     table_html = (
-        '<div class="loto-table-wrap" style="height:820px;">'
+        '<div class="loto-table-wrap" style="height:730px;">'
         '<table class="loto-grid compact"><thead><tr>'
         f'<th>回号</th><th>当選番号</th>{header_cells}<th>奇</th><th>偶</th><th>合計</th>'
         f'</tr></thead><tbody>{"".join(body_rows)}</tbody></table></div>'
@@ -655,7 +663,7 @@ else:
     def ranking(items: list[dict]) -> None:
         for idx, item in enumerate(items, start=1):
             st.markdown(
-                f'<div class="result-wrapper" style="display:flex;justify-content:space-between;align-items:center;margin:6px 0;padding:8px 14px;">'
+                f'<div class="result-wrapper" style="display:flex;justify-content:space-between;align-items:center;margin:4px 0;padding:6px 14px;">'
                 f'<div><b>#{idx}</b> <span class="rank-ball-mini">{item["num"]:02d}</span></div>'
                 f'<div>出現率 <b>{item["pct"]:.1f}%</b>（{item["count"]} / {total}回）'
                 f'・{last_seen_gap[item["num"]]}回空き</div></div>',
@@ -675,7 +683,7 @@ else:
             unsafe_allow_html=True,
         )
         tab_hot, tab_cold, tab_gap = st.tabs(
-            ["🐾 よく出る TOP10", "出ていない BOTTOM10", "長く出ていない TOP10"]
+            ["🐾 よく出る", "出ていない", "長く出ていない"]
         )
         with tab_hot:
             ranking(sorted(stats, key=lambda x: (-x["count"], x["num"]))[:10])
