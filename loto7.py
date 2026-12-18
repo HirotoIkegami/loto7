@@ -124,7 +124,7 @@ div[data-testid="stRadio"] label > div:first-child,
 div[data-testid="stRadio"] label div:has(> input[type="radio"]),
 div[data-testid="stRadio"] input[type="radio"] { display: none !important; }
 /* ランキングのタブ */
-button[data-baseweb="tab"] {
+div[data-testid="stTabs"] [role="tab"] {
     font-family: 'M PLUS Rounded 1c', sans-serif !important;
     font-weight: 700 !important;
     font-size: 14px !important;
@@ -134,9 +134,9 @@ button[data-baseweb="tab"] {
     padding: 8px 14px !important;
     margin-right: 6px !important;
 }
-button[data-baseweb="tab"] * { color: inherit !important; }
-button[data-baseweb="tab"]:hover { color: #E0653F !important; background: #FFE7D1 !important; }
-button[data-baseweb="tab"][aria-selected="true"] {
+div[data-testid="stTabs"] [role="tab"] * { color: inherit !important; }
+div[data-testid="stTabs"] [role="tab"]:hover { color: #E0653F !important; background: #FFE7D1 !important; }
+div[data-testid="stTabs"] [role="tab"][aria-selected="true"] {
     color: #FFFFFF !important;
     background: linear-gradient(90deg, #FF8A66, #FFB26B) !important;
 }
@@ -185,6 +185,19 @@ div[data-testid="stButton"] button:active { transform: scale(0.98); }
     max-width: 240px !important;
     margin: 0 auto !important;
     display: block !important;
+}
+
+.st-key-page_switch button, .st-key-range_switch button {
+    height: 48px !important;
+    font-size: 15px !important;
+}
+.st-key-range_switch button { height: 44px !important; font-size: 14px !important; }
+.st-key-page_switch button[data-testid="stBaseButton-primary"],
+.st-key-range_switch button[data-testid="stBaseButton-primary"] {
+    background: linear-gradient(90deg, #FF8A66, #FFB26B) !important;
+    border: none !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 6px 16px rgba(242, 153, 122, 0.45) !important;
 }
 
 /* 案内ボックス */
@@ -451,14 +464,23 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-_pl, _pc, _pr = st.columns([1, 2.4, 1])
-with _pc:
-    page = st.radio(
-        "ページ切替",
-        ["🎰 抽選シミュレーター", "📊 出目表・統計"],
-        horizontal=True,
-        label_visibility="collapsed",
-    )
+if "page" not in st.session_state:
+    st.session_state.page = "🎰 抽選シミュレーター"
+with st.container(key="page_switch"):
+    _pl, _p1, _p2, _pr = st.columns([1, 1.3, 1.3, 1])
+    with _p1:
+        st.button(
+            "🎰 抽選シミュレーター", use_container_width=True,
+            type="primary" if st.session_state.page == "🎰 抽選シミュレーター" else "secondary",
+            on_click=lambda: st.session_state.update(page="🎰 抽選シミュレーター"),
+        )
+    with _p2:
+        st.button(
+            "📊 出目表・統計", use_container_width=True,
+            type="primary" if st.session_state.page == "📊 出目表・統計" else "secondary",
+            on_click=lambda: st.session_state.update(page="📊 出目表・統計"),
+        )
+page = st.session_state.page
 
 if page == "🎰 抽選シミュレーター":
     with st.container(key="top_buttons"):
@@ -543,11 +565,18 @@ else:
 
     # 集計範囲（初期値は全期間 = 第1回〜最新回）
     range_options = {"全期間": None, "直近100回": 100, "直近50回": 50, "直近30回": 30, "直近10回": 10}
-    _rl, _rc, _rr = st.columns([1, 3.2, 1])
-    with _rc:
-        range_label = st.radio(
-            "集計範囲", list(range_options), horizontal=True, label_visibility="collapsed"
-        )
+    if "range_label" not in st.session_state:
+        st.session_state.range_label = "全期間"
+    with st.container(key="range_switch"):
+        _rcols = st.columns([1.2, 1, 1, 1, 1, 1, 1.2])
+        for _col, _label in zip(_rcols[1:-1], range_options):
+            with _col:
+                st.button(
+                    _label, use_container_width=True, key=f"range_{_label}",
+                    type="primary" if st.session_state.range_label == _label else "secondary",
+                    on_click=lambda v=_label: st.session_state.update(range_label=v),
+                )
+    range_label = st.session_state.range_label
     span = range_options[range_label]
     rounds = all_rounds if span is None else all_rounds[:span]
     rounds = sorted(rounds, reverse=True)
@@ -568,7 +597,7 @@ else:
 
     # 2ページ目だけ横幅を広げて2カラム表示にする
     st.markdown(
-        "<style>.block-container{max-width:1680px !important;}</style>",
+        "<style>.block-container{max-width:1320px !important;}</style>",
         unsafe_allow_html=True,
     )
 
@@ -603,7 +632,7 @@ else:
         f"<td>{odd_total}</td><td>{total * 7 - odd_total}</td><td>{sum_avg:.0f}</td></tr>"
     )
     table_html = (
-        '<div class="loto-table-wrap" style="height:clamp(520px, calc(100vh - 230px), 660px);">'
+        '<div class="loto-table-wrap" style="height:820px;">'
         '<table class="loto-grid compact"><thead><tr>'
         f'<th>回号</th><th>当選番号</th>{header_cells}<th>奇</th><th>偶</th><th>合計</th>'
         f'</tr></thead><tbody>{"".join(body_rows)}</tbody></table></div>'
@@ -633,7 +662,7 @@ else:
                 unsafe_allow_html=True,
             )
 
-    left, right = st.columns([1.85, 1], gap="large")
+    left, right = st.columns([1.9, 1], gap="large")
     with left:
         st.markdown("**🐾 出目表**")
         st.markdown(table_html, unsafe_allow_html=True)
