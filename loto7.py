@@ -39,7 +39,7 @@ CAT_RIGHT = (
     '</g></svg>'
 )
 
-st.set_page_config(page_title="LOTO 7", page_icon="🃏", layout="centered")
+st.set_page_config(page_title="LOTO 7", page_icon="🃏", layout="wide")
 
 st.markdown("""
 <style>
@@ -52,14 +52,14 @@ html, body, [class*="css"] {
 }
 .stApp {
     background:
-        radial-gradient(ellipse 70% 45% at 15% 0%, #FDEBD7 0%, transparent 60%),
-        radial-gradient(ellipse 70% 45% at 90% 0%, #E3F0E4 0%, transparent 60%),
-        linear-gradient(180deg, #FFF9F0 0%, #FDF3E7 100%) !important;
+        radial-gradient(ellipse 70% 45% at 15% 0%, #FFE3C2 0%, transparent 60%),
+        radial-gradient(ellipse 70% 45% at 90% 0%, #D8F0DC 0%, transparent 60%),
+        linear-gradient(180deg, #FFFDF7 0%, #FFF6E9 100%) !important;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cg fill='%23E8B98A' fill-opacity='0.13'%3E%3Cellipse cx='35' cy='48' rx='13' ry='10'/%3E%3Cellipse cx='18' cy='34' rx='6' ry='8' transform='rotate(-20 18 34)'/%3E%3Cellipse cx='32' cy='28' rx='6' ry='8'/%3E%3Cellipse cx='47' cy='34' rx='6' ry='8' transform='rotate(20 47 34)'/%3E%3Cellipse cx='105' cy='112' rx='13' ry='10'/%3E%3Cellipse cx='88' cy='98' rx='6' ry='8' transform='rotate(-20 88 98)'/%3E%3Cellipse cx='102' cy='92' rx='6' ry='8'/%3E%3Cellipse cx='117' cy='98' rx='6' ry='8' transform='rotate(20 117 98)'/%3E%3C/g%3E%3C/svg%3E") !important;
     background-size: 140px 140px !important;
 }
 .block-container {
-    max-width: 720px !important;
+    max-width: 760px !important;
     padding-top: 1rem !important;
     padding-bottom: 1.6rem !important;
     padding-left: 1rem !important;
@@ -87,7 +87,7 @@ footer, #MainMenu { display: none !important; }
 .title-area h1 {
     font-family: 'M PLUS Rounded 1c', sans-serif;
     font-weight: 800;
-    color: #C96F4A;
+    color: #E0653F;
     font-size: 30px !important;
     letter-spacing: 0.18em;
     margin: 0;
@@ -104,7 +104,19 @@ footer, #MainMenu { display: none !important; }
 div[data-testid="stRadio"] div[role="radiogroup"] {
     gap: 8px !important;
     flex-wrap: wrap;
+    justify-content: center !important;
 }
+/* ランキングのタブ */
+button[data-baseweb="tab"] {
+    font-family: 'M PLUS Rounded 1c', sans-serif !important;
+    font-weight: 700 !important;
+    font-size: 14px !important;
+    color: #A08B76 !important;
+    padding: 8px 10px !important;
+}
+button[data-baseweb="tab"][aria-selected="true"] { color: #E0653F !important; }
+div[data-baseweb="tab-highlight"] { background-color: #F2785C !important; }
+div[data-baseweb="tab-border"] { background-color: #F0E2D0 !important; }
 div[data-testid="stRadio"] label {
     background: #FFFEFA !important;
     border: 1.5px solid #EADBC8 !important;
@@ -113,10 +125,10 @@ div[data-testid="stRadio"] label {
     cursor: pointer;
     transition: background 0.12s ease, border-color 0.12s ease;
 }
-div[data-testid="stRadio"] label:hover { border-color: #F2B880 !important; }
+div[data-testid="stRadio"] label:hover { border-color: #FFB26B !important; }
 div[data-testid="stRadio"] label:has(input:checked) {
-    background: #FDE8D8 !important;
-    border-color: #E8836B !important;
+    background: #FFE7D1 !important;
+    border-color: #F2785C !important;
 }
 div[data-testid="stRadio"] label p {
     color: #6B5B4A !important;
@@ -137,9 +149,9 @@ div[data-testid="stButton"] button {
     touch-action: manipulation;
 }
 div[data-testid="stButton"] button:hover {
-    background: #FFF3E6 !important;
-    border-color: #F2B880 !important;
-    color: #C96F4A !important;
+    background: #FFF1DE !important;
+    border-color: #FFB26B !important;
+    color: #E0653F !important;
 }
 div[data-testid="stButton"] button:active { transform: scale(0.98); }
 
@@ -155,7 +167,7 @@ div[data-testid="stButton"] button:active { transform: scale(0.98); }
     line-height: 1.65;
     margin: 10px 0 14px;
 }
-.note-box b { color: #C96F4A; }
+.note-box b { color: #E0653F; }
 
 /* 見出し（**...**） */
 div[data-testid="stMarkdownContainer"] p strong {
@@ -196,9 +208,9 @@ div[data-testid="stMarkdownContainer"] p strong {
     border-radius: 50% !important;
 }
 .st-key-number_grid button:hover {
-    background: #FFF3E6 !important;
-    border-color: #F2B880 !important;
-    color: #C96F4A !important;
+    background: #FFF1DE !important;
+    border-color: #FFB26B !important;
+    color: #E0653F !important;
     transform: scale(1.06);
 }
 .st-key-number_grid button:active { transform: scale(0.96); }
@@ -213,8 +225,8 @@ div[data-testid="stMarkdownContainer"] p strong {
 /* 選択中（primary） */
 .st-key-number_grid button[data-testid="stBaseButton-primary"],
 .st-key-number_grid button[kind="primary"] {
-    background: radial-gradient(circle at 35% 30%, #FFD9A8, #F2997A) !important;
-    border-color: #F6B17A !important;
+    background: radial-gradient(circle at 35% 30%, #FFE0A3, #FF8A66) !important;
+    border-color: #FFA25E !important;
     color: #5A341F !important;
     box-shadow: 0 6px 16px rgba(242, 153, 122, 0.45) !important;
 }
@@ -245,7 +257,7 @@ div[data-testid="stMarkdownContainer"] p strong {
     height: 58px !important;
     border-radius: 999px !important;
     margin-top: 12px !important;
-    background: linear-gradient(90deg, #F2997A, #F2B880) !important;
+    background: linear-gradient(90deg, #FF8A66, #FFB26B) !important;
     border: none !important;
     color: #FFFFFF !important;
     box-shadow: 0 8px 20px rgba(242, 153, 122, 0.45) !important;
@@ -283,16 +295,16 @@ table.loto-grid th, table.loto-grid td {
 }
 table.loto-grid tbody tr:nth-child(even) td { background: #FFF9F1; }
 table.loto-grid th {
-    background: #EAF3EA;
+    background: #DFF0DF;
     color: #4E6B52;
     font-weight: 700;
     position: sticky;
     top: 0;
     z-index: 1;
 }
-table.loto-grid td.hit-main { background: #FBD9A0; color: #6B4A1F; font-weight: 700; }
-table.loto-grid td.hit-slide { background: #CDE8D2; color: #2F5D3A; font-weight: 700; }
-table.loto-grid td.hit-consec { background: #F8C4B8; color: #7A3524; font-weight: 700; }
+table.loto-grid td.hit-main { background: #FFD27A; color: #6B4A1F; font-weight: 700; }
+table.loto-grid td.hit-slide { background: #A9DFB4; color: #2F5D3A; font-weight: 700; }
+table.loto-grid td.hit-consec { background: #FFB09E; color: #7A3524; font-weight: 700; }
 
 /* 結果・ランキングカード */
 .result-wrapper {
@@ -306,7 +318,7 @@ table.loto-grid td.hit-consec { background: #F8C4B8; color: #7A3524; font-weight
     font-size: 14px !important;
     color: #6B5B4A;
 }
-.result-wrapper b { color: #C96F4A; }
+.result-wrapper b { color: #E0653F; }
 .result-ball {
     width: 48px;
     height: 48px;
@@ -327,7 +339,7 @@ table.loto-grid td.hit-consec { background: #F8C4B8; color: #7A3524; font-weight
     width: 30px;
     height: 30px;
     border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, #FFD9A8, #F2997A);
+    background: radial-gradient(circle at 35% 30%, #FFE0A3, #FF8A66);
     color: #5A341F;
     font-family: 'M PLUS Rounded 1c', sans-serif;
     font-weight: 800;
@@ -444,9 +456,9 @@ if page == "🎰 抽選シミュレーター":
 
     if st.session_state.result:
         colors = [
-            ("#F8C4B8", "#7A3524"), ("#FBD9A0", "#6B4A1F"), ("#F7E7A1", "#6B5A1F"),
-            ("#CDE8D2", "#2F5D3A"), ("#BCDCF2", "#2F4E6B"), ("#DCCBF2", "#4E356B"),
-            ("#F6B17A", "#5A341F"),
+            ("#FFB09E", "#7A3524"), ("#FFD27A", "#6B4A1F"), ("#FFE873", "#6B5A1F"),
+            ("#A9DFB4", "#2F5D3A"), ("#A8D8F8", "#2F4E6B"), ("#D3B8F8", "#4E356B"),
+            ("#FFA25E", "#5A341F"),
         ]
         balls = "".join(
             f'<span class="result-ball" style="background:{bg};color:{tc};">{num:02d}</span>'
@@ -496,14 +508,20 @@ else:
         f'<div class="note-box">'
         f'現在の回は<b>{latest_round}</b>回です（保有データ: 第{oldest_round}回〜第{latest_round}回 / {total_available}回分）<br>'
         f'表示・集計中: <b>第{range_oldest}回〜第{range_latest}回（{total}回分）</b><br>'
-        f'<span style="color:#F2B880;">■</span> 当選 '
-        f'<span style="color:#E8836B;">■</span> 連続（前回一致） '
-        f'<span style="color:#8FB996;">■</span> スライド（前回±1）'
+        f'<span style="color:#FFB26B;">■</span> 当選 '
+        f'<span style="color:#F2785C;">■</span> 連続（前回一致） '
+        f'<span style="color:#6FBF7B;">■</span> スライド（前回±1）'
         f'{warn}</div>',
         unsafe_allow_html=True,
     )
 
-    # --- 出目表 ---
+    # 2ページ目だけ横幅を広げて2カラム表示にする
+    st.markdown(
+        "<style>.block-container{max-width:1240px !important;}</style>",
+        unsafe_allow_html=True,
+    )
+
+    # --- 出目表（HTMLを組み立てて左カラムへ） ---
     header_cells = "".join(f"<th>{n:02d}</th>" for n in range(1, 38))
     body_rows = []
     for r in rounds:
@@ -523,7 +541,6 @@ else:
             f"<td>{odd}</td><td>{even}</td><td>{sum(nums)}</td></tr>"
         )
 
-    # 各数字の出現回数（表のフッター）
     counter = Counter()
     for r in rounds:
         counter.update(history[r])
@@ -534,22 +551,18 @@ else:
         f'<tr><td colspan="2">各数別の合計</td>{footer_cells}'
         f"<td>{odd_total}</td><td>{total * 7 - odd_total}</td><td>{sum_avg:.0f}</td></tr>"
     )
-
-    st.markdown(
-        '<div class="loto-table-wrap"><table class="loto-grid"><thead><tr>'
+    table_html = (
+        '<div class="loto-table-wrap" style="max-height:calc(100vh - 300px);min-height:420px;">'
+        '<table class="loto-grid"><thead><tr>'
         f'<th>回号</th><th>当選番号</th>{header_cells}<th>奇</th><th>偶</th><th>合計</th>'
-        f'</tr></thead><tbody>{"".join(body_rows)}</tbody></table></div>',
-        unsafe_allow_html=True,
+        f'</tr></thead><tbody>{"".join(body_rows)}</tbody></table></div>'
     )
 
-    st.divider()
-
-    # --- 統計 ---
+    # --- 統計データ ---
     stats = [
         {"num": n, "count": counter[n], "pct": counter[n] / total * 100}
         for n in range(1, 38)
     ]
-    # 最後に出現してから何回空いているか（全保有データ基準）
     last_seen_gap = {}
     for n in range(1, 38):
         gap = 0
@@ -559,41 +572,47 @@ else:
             gap += 1
         last_seen_gap[n] = gap
 
-    st.markdown(
-        f'<div class="note-box">集計対象: <b>{total}回分</b>（第{range_oldest}回〜第{range_latest}回）'
-        f'／ 合計の平均 <b>{sum_avg:.1f}</b>'
-        f'／ 奇数の平均 <b>{odd_total / total:.2f}</b>個・偶数の平均 <b>{7 - odd_total / total:.2f}</b>個</div>',
-        unsafe_allow_html=True,
-    )
-
-    def ranking(title: str, items: list[dict]) -> None:
-        st.markdown(f"**{title}**")
+    def ranking(items: list[dict]) -> None:
         for idx, item in enumerate(items, start=1):
             st.markdown(
-                f'<div class="result-wrapper" style="display:flex;justify-content:space-between;align-items:center;margin:4px 0;padding:6px 12px;">'
+                f'<div class="result-wrapper" style="display:flex;justify-content:space-between;align-items:center;margin:6px 0;padding:8px 14px;">'
                 f'<div><b>#{idx}</b> <span class="rank-ball-mini">{item["num"]:02d}</span></div>'
                 f'<div>出現率 <b>{item["pct"]:.1f}%</b>（{item["count"]} / {total}回）'
                 f'・{last_seen_gap[item["num"]]}回空き</div></div>',
                 unsafe_allow_html=True,
             )
 
-    ranking("🐾 よく出る数字 TOP10", sorted(stats, key=lambda x: (-x["count"], x["num"]))[:10])
-    ranking("🐾 出ていない数字 BOTTOM10", sorted(stats, key=lambda x: (x["count"], x["num"]))[:10])
-    ranking(
-        "🐾 長く出ていない数字 TOP10",
-        sorted(stats, key=lambda x: (-last_seen_gap[x["num"]], x["num"]))[:10],
-    )
+    left, right = st.columns([1.25, 1], gap="large")
+    with left:
+        st.markdown("**🐾 出目表**")
+        st.markdown(table_html, unsafe_allow_html=True)
+    with right:
+        st.markdown(
+            f'<div class="note-box" style="margin-top:0;">集計対象: <b>{total}回分</b>'
+            f'（第{range_oldest}回〜第{range_latest}回）<br>'
+            f'合計の平均 <b>{sum_avg:.1f}</b> ／ '
+            f'奇数の平均 <b>{odd_total / total:.2f}</b>個・偶数の平均 <b>{7 - odd_total / total:.2f}</b>個</div>',
+            unsafe_allow_html=True,
+        )
+        tab_hot, tab_cold, tab_gap = st.tabs(
+            ["🐾 よく出る TOP10", "出ていない BOTTOM10", "長く出ていない TOP10"]
+        )
+        with tab_hot:
+            ranking(sorted(stats, key=lambda x: (-x["count"], x["num"]))[:10])
+        with tab_cold:
+            ranking(sorted(stats, key=lambda x: (x["count"], x["num"]))[:10])
+        with tab_gap:
+            ranking(sorted(stats, key=lambda x: (-last_seen_gap[x["num"]], x["num"]))[:10])
 
-    # 全数字の出現回数（01〜37）
-    st.markdown("**🐾 全数字の出現回数・出現率**")
-    rows_html = "".join(
-        f"<tr>{''.join(f'<td><span class=\"rank-ball-mini\">{s['num']:02d}</span><br>{s['count']}回<br>{s['pct']:.1f}%</td>' for s in stats[i:i + 10])}</tr>"
-        for i in range(0, 37, 10)
-    )
-    st.markdown(
-        f'<div class="loto-table-wrap" style="max-height:none;"><table class="loto-grid">'
-        f"<tbody>{rows_html}</tbody></table></div>",
-        unsafe_allow_html=True,
-    )
+        st.markdown("**🐾 全数字の出現回数・出現率**")
+        rows_html = "".join(
+            f"<tr>{''.join(f'<td><span class="rank-ball-mini">{x['num']:02d}</span><br>{x['count']}回<br>{x['pct']:.1f}%</td>' for x in stats[i:i + 10])}</tr>"
+            for i in range(0, 37, 10)
+        )
+        st.markdown(
+            f'<div class="loto-table-wrap" style="max-height:none;"><table class="loto-grid">'
+            f"<tbody>{rows_html}</tbody></table></div>",
+            unsafe_allow_html=True,
+        )
 
 st.markdown('<div class="paw-trail">🐾🐾🐾</div>', unsafe_allow_html=True)
