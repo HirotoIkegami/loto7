@@ -1,11 +1,9 @@
-import json
 import random
 from collections import Counter
-from pathlib import Path
 import streamlit as st
 import streamlit.components.v1 as components
 
-DATA_PATH = Path(__file__).resolve().parent / "data" / "loto7_history.json"
+from loto7_data import DATA_PATH, fetch_missing, load_history, save_history
 
 CAT_LEFT = (
     '<svg width="48" height="44" viewBox="0 0 80 72" fill="none" xmlns="http://www.w3.org/2000/svg">'
@@ -103,55 +101,73 @@ header[data-testid="stHeader"] { height: 0 !important; min-height: 0 !important;
     margin-bottom: 10px;
 }
 
-/* 1ページ目：大きな丸ボタン＋広いクリック判定 */
-div[data-testid="stCheckbox"] {
+/* 1ページ目：数字ボタン（丸全体＋周囲までクリック判定） */
+.st-key-number_grid div[data-testid="stHorizontalBlock"] {
+    gap: 4px !important;
+}
+.st-key-number_grid div[data-testid="column"] {
+    padding: 0 !important;
+}
+.st-key-number_grid button {
     position: relative !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    width: 62px !important;
-    height: 62px !important;
+    width: 100% !important;
+    max-width: 84px !important;
+    aspect-ratio: 1 / 1 !important;
+    height: auto !important;
+    min-height: 56px !important;
+    margin: 4px auto !important;
+    padding: 0 !important;
     border-radius: 50% !important;
     background: #141a14 !important;
     border: 2px solid #353a2a !important;
-    margin: 4px auto !important;
-    padding: 0 !important;
+    color: #b8ad8a !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
     transition: transform 0.08s ease, border-color 0.12s ease;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
 }
-div[data-testid="stCheckbox"]:hover {
+/* 丸の外側8pxまで判定を広げる */
+.st-key-number_grid button::after {
+    content: "" !important;
+    position: absolute !important;
+    inset: -8px !important;
+    border-radius: 50% !important;
+}
+.st-key-number_grid button:hover {
     border-color: #d4af37 !important;
-    transform: scale(1.04);
+    color: #d4af37 !important;
+    transform: scale(1.05);
 }
-div[data-testid="stCheckbox"]:has(input:checked) {
+.st-key-number_grid button:active { transform: scale(0.97); }
+.st-key-number_grid button p {
+    font-size: 19px !important;
+    font-weight: 700 !important;
+    line-height: 1 !important;
+    margin: 0 !important;
+    pointer-events: none !important;
+}
+/* 選択中（primary） */
+.st-key-number_grid button[data-testid="stBaseButton-primary"],
+.st-key-number_grid button[kind="primary"] {
     background: radial-gradient(circle at 38% 35%, #f0c845, #c8920a) !important;
     border-color: #f5d76e !important;
-}
-div[data-testid="stCheckbox"] label {
-    position: relative !important;
-    z-index: 1 !important;
-    pointer-events: none !important;
-    font-size: 18px !important;
-    font-weight: 700 !important;
-    color: #b8ad8a !important;
-    margin: 0 !important;
-    padding: 0 !important;
-}
-div[data-testid="stCheckbox"]:has(input:checked) label {
     color: #1a0800 !important;
 }
-div[data-testid="stCheckbox"] svg { display: none !important; }
-div[data-testid="stCheckbox"] > label > div:first-child {
-    position: static !important;
+.st-key-number_grid button[data-testid="stBaseButton-primary"]:hover,
+.st-key-number_grid button[kind="primary"]:hover {
+    color: #1a0800 !important;
 }
-div[data-testid="stCheckbox"] input[type="checkbox"] {
-    position: absolute !important;
-    inset: -6px !important;
-    width: calc(100% + 12px) !important;
-    height: calc(100% + 12px) !important;
-    opacity: 0 !important;
-    cursor: pointer !important;
-    z-index: 3 !important;
-    margin: 0 !important;
+/* 抽選ボタン */
+.st-key-draw_button button {
+    height: 56px !important;
+    font-size: 18px !important;
+    font-weight: 700 !important;
+    border-radius: 12px !important;
+    margin-top: 8px !important;
+    touch-action: manipulation;
 }
 
 /* 2ページ目：出目表 */
@@ -222,21 +238,42 @@ footer, #MainMenu { display: none !important; }
 """, unsafe_allow_html=True)
 
 
-@st.cache_data(show_spinner=False)
-def load_history(_mtime: float) -> dict[int, list[int]]:
-    # _mtime をキーにすることで、update_data.py でJSONが更新されたら
-    # アプリを再起動しなくても新しい回が反映される。
-    if not DATA_PATH.exists():
-        return {}
-    raw = json.loads(DATA_PATH.read_text(encoding="utf-8"))
-    return {int(k): sorted(int(x) for x in v) for k, v in raw.items()}
+@st.cache_data(ttl=3600, show_spinner=False)
+def load_history_auto(_mtime: float):
+    """ローカルJSONを読み、不足している回を umiduki から自動取得して補う。
 
-
-history = load_history(DATA_PATH.stat().st_mtime if DATA_PATH.exists() else 0.0)
-all_rounds = sorted(history.keys(), reverse=True)
+    デプロイ先（Streamlit Cloud等）では update_data.py を手で実行できないため、
+    アプリ側で最新化する。結果は1時間キャッシュされるので、抽選日の翌日には
+    新しい回が自動で増える。取得に失敗してもローカルデータで表示を続ける。
+    戻り値: (履歴, エラーメッセージ or None)
+    """
+    try:
+        local = load_history()
+    except Exception:
+        local = {}
+    try:
+        merged, added, _latest = fetch_missing(local)
+    except Exception as e:  # ネットワーク・サイト仕様変更など
+        return local, str(e)
+    if added:
+        try:
+            save_history(merged)  # 書けなくても表示には影響しない
+        except Exception:
+            pass
+    return merged, None
 
 if "result" not in st.session_state:
     st.session_state.result = None
+if "selected_numbers" not in st.session_state:
+    st.session_state.selected_numbers = set()
+
+
+def toggle_number(n: int) -> None:
+    selected = st.session_state.selected_numbers
+    if n in selected:
+        selected.discard(n)
+    else:
+        selected.add(n)
 if "scroll_to_result" not in st.session_state:
     st.session_state.scroll_to_result = False
 
@@ -258,18 +295,17 @@ if page == "🎰 抽選シミュレーター":
     c1, c2 = st.columns(2)
     with c1:
         if st.button("全選択", use_container_width=True):
-            for n in range(1, 38):
-                st.session_state[f"n{n}"] = True
+            st.session_state.selected_numbers = set(range(1, 38))
             st.session_state.result = None
             st.rerun()
     with c2:
         if st.button("全解除", use_container_width=True):
-            for n in range(1, 38):
-                st.session_state[f"n{n}"] = False
+            st.session_state.selected_numbers = set()
             st.session_state.result = None
             st.rerun()
 
-    current_count = sum(1 for x in range(1, 38) if st.session_state.get(f"n{x}", False))
+    selected = sorted(st.session_state.selected_numbers)
+    current_count = len(selected)
     msg = (
         f"あと <b>{7 - current_count}</b> 個以上選んでください（現在 {current_count} / 37 個）"
         if current_count < 7
@@ -277,21 +313,25 @@ if page == "🎰 抽選シミュレーター":
     )
     st.markdown(f'<div class="note-box">{msg}</div>', unsafe_allow_html=True)
 
-    selected = []
-    for row_start in range(1, 38, 7):
-        row_nums = list(range(row_start, min(row_start + 7, 38)))
-        is_last = row_start == 36
-        cols = st.columns([1, 1, 1, 1, 3, 1, 1, 1] if is_last else 7)
-        for i, n in enumerate(row_nums):
-            with cols[i]:
-                if st.checkbox(f"{n:02d}", key=f"n{n}"):
-                    selected.append(n)
-        if is_last:
-            with cols[4]:
-                if st.button("👇 抽選する", disabled=(len(selected) < 7), use_container_width=True):
-                    st.session_state.result = sorted(random.sample(selected, 7))
-                    st.session_state.scroll_to_result = True
-                    st.rerun()
+    with st.container(key="number_grid"):
+        for row_start in range(1, 38, 7):
+            cols = st.columns(7, gap="small")
+            for i, n in enumerate(range(row_start, min(row_start + 7, 38))):
+                with cols[i]:
+                    st.button(
+                        f"{n:02d}",
+                        key=f"num{n:02d}",
+                        type="primary" if n in st.session_state.selected_numbers else "secondary",
+                        on_click=toggle_number,
+                        args=(n,),
+                        use_container_width=True,
+                    )
+
+    with st.container(key="draw_button"):
+        if st.button("👇 抽選する", disabled=(current_count < 7), use_container_width=True):
+            st.session_state.result = sorted(random.sample(selected, 7))
+            st.session_state.scroll_to_result = True
+            st.rerun()
 
     if st.session_state.result:
         colors = [
@@ -314,9 +354,16 @@ if page == "🎰 抽選シミュレーター":
             )
 
 else:
+    with st.spinner("当選番号を最新化しています…（初回は第1回から取得するため少し時間がかかります）"):
+        history, update_error = load_history_auto(
+            DATA_PATH.stat().st_mtime if DATA_PATH.exists() else 0.0
+        )
+    all_rounds = sorted(history.keys(), reverse=True)
     if not all_rounds:
-        st.error("data/loto7_history.json が見つかりません。先に `python update_data.py` を実行してください。")
+        st.error("当選番号データを取得できませんでした。時間をおいて再読み込みしてください。")
         st.stop()
+    if update_error:
+        st.warning(f"最新データの取得に失敗したため、保有データのみで表示しています。（{update_error}）")
 
     latest_round = all_rounds[0]
     oldest_round = all_rounds[-1]
@@ -334,7 +381,7 @@ else:
     range_oldest, range_latest = rounds[-1], rounds[0]
     total = len(rounds)
 
-    warn = f'<br>⚠ 第{oldest_round}〜{latest_round}回のうち{missing_count}回分が未取得です。`python update_data.py` を実行してください。' if missing_count else ""
+    warn = f'<br>⚠ 第{oldest_round}〜{latest_round}回のうち{missing_count}回分が未取得です。再読み込みで自動取得を再試行します。' if missing_count else ""
     st.markdown(
         f'<div class="note-box">'
         f'現在の回は<b>{latest_round}</b>回です（保有データ: 第{oldest_round}回〜第{latest_round}回 / {total_available}回分）<br>'
