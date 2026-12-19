@@ -141,6 +141,12 @@ div[data-testid="stTabs"] [role="tab"][aria-selected="true"] {
     background: linear-gradient(90deg, #FF8A66, #FFB26B) !important;
 }
 div[data-baseweb="tab-highlight"], div[data-baseweb="tab-border"] { display: none !important; }
+div[data-baseweb="tab-list"], div[data-testid="stTabs"] [role="tablist"] {
+    border-bottom: none !important;
+    box-shadow: none !important;
+}
+div[data-testid="stTabs"] [role="tab"] { border-bottom: none !important; }
+div[data-testid="stTabs"] [role="tab"]::after { display: none !important; }
 div[data-testid="stTabs"] [role="tablist"] {
     flex-wrap: wrap !important;
     overflow: visible !important;
