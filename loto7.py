@@ -527,7 +527,7 @@ if page == "🎰 抽選シミュレーター":
     with st.container(key="number_grid"):
         for row_start in range(1, 38, 8):
             cols = st.columns(8, gap="small")
-            for i, n in enumerate(range(row_start, min(row_start + 7, 38))):
+            for i, n in enumerate(range(row_start, min(row_start + 8, 38))):
                 with cols[i]:
                     st.button(
                         f"{n:02d}",
