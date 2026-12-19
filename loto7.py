@@ -194,6 +194,12 @@ div[data-testid="stButton"] button:hover {
 }
 div[data-testid="stButton"] button:active { transform: scale(0.98); }
 
+.st-key-top_buttons, .st-key-draw_button {
+    max-width: 620px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
 .st-key-top_buttons button {
     height: 42px !important;
     min-height: 42px !important;
