@@ -237,16 +237,17 @@ div[data-testid="stMarkdownContainer"] p strong {
 }
 
 /* 1ページ目：数字ボタン（丸全体＋周囲までクリック判定） */
-.st-key-number_grid div[data-testid="stHorizontalBlock"] { gap: 6px !important; }
+.st-key-number_grid { max-width: 560px; margin: 0 auto; }
+.st-key-number_grid div[data-testid="stHorizontalBlock"] { gap: 4px !important; }
 .st-key-number_grid div[data-testid="column"] { padding: 0 !important; }
 .st-key-number_grid button {
     position: relative !important;
     width: 100% !important;
-    max-width: 84px !important;
+    max-width: 62px !important;
     aspect-ratio: 1 / 1 !important;
     height: auto !important;
-    min-height: 56px !important;
-    margin: 5px auto !important;
+    min-height: 48px !important;
+    margin: 3px auto !important;
     padding: 0 !important;
     border-radius: 50% !important;
     background: #FFFEFA !important;
@@ -276,7 +277,7 @@ div[data-testid="stMarkdownContainer"] p strong {
 .st-key-number_grid button:active { transform: scale(0.96); }
 .st-key-number_grid button p {
     font-family: 'M PLUS Rounded 1c', sans-serif;
-    font-size: 19px !important;
+    font-size: 17px !important;
     font-weight: 800 !important;
     line-height: 1 !important;
     margin: 0 !important;
@@ -475,7 +476,7 @@ if "scroll_to_result" not in st.session_state:
 st.markdown(
     "<div class='title-area'><div class='cat-header'>"
     + CAT_LEFT + "<h1>LOTO 7</h1>" + CAT_RIGHT
-    + "</div><p>🐾 すきな数字を選んで、ゆっくり抽選 🐾</p></div>",
+    + "</div><p>🐾 You Can't Win If You Don't Play 🐾</p></div>",
     unsafe_allow_html=True,
 )
 
@@ -650,7 +651,7 @@ else:
         f"<td>{odd_total}</td><td>{total * 7 - odd_total}</td><td>{sum_avg:.0f}</td></tr>"
     )
     table_html = (
-        '<div class="loto-table-wrap" style="height:610px;max-height:none;">'
+        '<div class="loto-table-wrap" style="height:900px;max-height:none;">'
         '<table class="loto-grid compact"><thead><tr>'
         f'<th>回号</th><th>当選番号</th>{header_cells}<th>奇</th><th>偶</th><th>合計</th>'
         f'</tr></thead><tbody>{"".join(body_rows)}</tbody></table></div>'
