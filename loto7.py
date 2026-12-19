@@ -201,13 +201,14 @@ div[data-testid="stButton"] button:active { transform: scale(0.98); }
     margin-top: 6px !important;
 }
 
-.st-key-page_switch button, .st-key-range_switch button {
+.st-key-page_switch button, .st-key-range_switch button, .st-key-ranking_switch button {
     height: 48px !important;
     font-size: 15px !important;
 }
-.st-key-range_switch button { height: 44px !important; font-size: 14px !important; }
+.st-key-range_switch button, .st-key-ranking_switch button { height: 44px !important; font-size: 14px !important; }
 .st-key-page_switch button[data-testid="stBaseButton-primary"],
-.st-key-range_switch button[data-testid="stBaseButton-primary"] {
+.st-key-range_switch button[data-testid="stBaseButton-primary"],
+.st-key-ranking_switch button[data-testid="stBaseButton-primary"] {
     background: linear-gradient(90deg, #FF8A66, #FFB26B) !important;
     border: none !important;
     color: #FFFFFF !important;
@@ -649,7 +650,7 @@ else:
         f"<td>{odd_total}</td><td>{total * 7 - odd_total}</td><td>{sum_avg:.0f}</td></tr>"
     )
     table_html = (
-        '<div class="loto-table-wrap" style="height:600px;max-height:none;">'
+        '<div class="loto-table-wrap" style="height:900px;max-height:none;">'
         '<table class="loto-grid compact"><thead><tr>'
         f'<th>回号</th><th>当選番号</th>{header_cells}<th>奇</th><th>偶</th><th>合計</th>'
         f'</tr></thead><tbody>{"".join(body_rows)}</tbody></table></div>'
@@ -691,14 +692,24 @@ else:
             f'奇数の平均 <b>{odd_total / total:.2f}</b>個・偶数の平均 <b>{7 - odd_total / total:.2f}</b>個</div>',
             unsafe_allow_html=True,
         )
-        tab_hot, tab_cold, tab_gap = st.tabs(
-            ["🐾 よく出る", "出ていない", "長く出ていない"]
-        )
-        with tab_hot:
+        if "ranking_tab" not in st.session_state:
+            st.session_state.ranking_tab = "🐾 よく出る"
+        with st.container(key="ranking_switch"):
+            _tcols = st.columns([0.4, 1, 1, 1.2, 0.4])
+            for _col, _label in zip(
+                _tcols[1:-1], ["🐾 よく出る", "出ていない", "長く出ていない"]
+            ):
+                with _col:
+                    st.button(
+                        _label, use_container_width=True, key=f"ranking_{_label}",
+                        type="primary" if st.session_state.ranking_tab == _label else "secondary",
+                        on_click=lambda v=_label: st.session_state.update(ranking_tab=v),
+                    )
+        if st.session_state.ranking_tab == "🐾 よく出る":
             ranking(sorted(stats, key=lambda x: (-x["count"], x["num"]))[:10])
-        with tab_cold:
+        elif st.session_state.ranking_tab == "出ていない":
             ranking(sorted(stats, key=lambda x: (x["count"], x["num"]))[:10])
-        with tab_gap:
+        else:
             ranking(sorted(stats, key=lambda x: (-last_seen_gap[x["num"]], x["num"]))[:10])
 
     st.markdown("**🐾 全数字の出現回数・出現率**")
